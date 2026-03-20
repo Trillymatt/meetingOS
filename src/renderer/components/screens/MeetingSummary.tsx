@@ -40,7 +40,7 @@ const PRIORITY_STYLES: Record<Priority, { bg: string; text: string; label: strin
 };
 
 const STATUS_STYLES: Record<AgentActionStatus, { bg: string; text: string; icon: React.ComponentType<{ className?: string }> }> = {
-  pending: { bg: 'bg-surface-hover', text: 'text-text-muted', icon: ChevronDown },
+  pending: { bg: 'bg-border/30', text: 'text-text-muted', icon: ChevronDown },
   queued: { bg: 'bg-accent/10', text: 'text-accent', icon: Loader2 },
   running: { bg: 'bg-accent/10', text: 'text-accent', icon: Loader2 },
   done: { bg: 'bg-success/10', text: 'text-success', icon: Check },
@@ -48,8 +48,8 @@ const STATUS_STYLES: Record<AgentActionStatus, { bg: string; text: string; icon:
 };
 
 const SPEAKER_COLORS = [
-  '#6366F1', '#EC4899', '#10B981', '#F59E0B', '#3B82F6',
-  '#8B5CF6', '#EF4444', '#06B6D4', '#D97706', '#84CC16',
+  '#c4923a', '#EC4899', '#10B981', '#92681e', '#3B82F6',
+  '#d4aa62', '#EF4444', '#06B6D4', '#D97706', '#84CC16',
 ];
 
 function getSpeakerColor(_name: string, index: number): string {
@@ -324,7 +324,7 @@ export function MeetingSummaryScreen() {
           <ArrowLeft className="h-5 w-5" />
         </button>
         <div className="flex-1">
-          <h1 className="text-xl font-semibold text-text-primary">
+          <h1 className="font-display italic text-2xl font-semibold text-text-primary" style={{ letterSpacing: '-0.02em' }}>
             {currentMeeting?.title || 'Meeting Summary'}
           </h1>
           <div className="mt-1 flex items-center gap-3">
@@ -356,18 +356,18 @@ export function MeetingSummaryScreen() {
       </div>
 
       {/* Tabs */}
-      <div className="mb-6 flex gap-1 rounded-lg bg-surface p-1">
+      <div className="mb-6 flex gap-1 rounded-lg border border-border bg-surface-light p-1">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             onClick={() => setActiveTab(id)}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-all ${
+            className={`flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-2.5 text-xs font-sans font-medium uppercase tracking-[0.06em] transition-all ${
               activeTab === id
-                ? 'bg-surface-hover text-text-primary'
+                ? 'bg-white text-text-primary shadow-sm'
                 : 'text-text-muted hover:text-text-secondary'
             }`}
           >
-            <Icon className="h-4 w-4" />
+            <Icon className="h-3.5 w-3.5" />
             {label}
           </button>
         ))}
@@ -379,15 +379,15 @@ export function MeetingSummaryScreen() {
         {activeTab === 'summary' && (
           <div className="space-y-6">
             <div className="rounded-xl border border-border bg-surface p-6">
-              <h3 className="mb-3 text-sm font-medium uppercase tracking-wider text-text-muted">
+              <h3 className="mb-3 text-xs font-sans font-medium uppercase tracking-[0.1em] text-text-muted">
                 Meeting Summary
               </h3>
-              <p className="leading-relaxed text-text-secondary">{meetingSummary.summary}</p>
+              <p className="font-serif leading-relaxed text-text-secondary" style={{ lineHeight: '1.85' }}>{meetingSummary.summary}</p>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="rounded-xl border border-border bg-surface p-6">
-                <h3 className="mb-3 text-sm font-medium uppercase tracking-wider text-text-muted">
+                <h3 className="mb-3 text-xs font-sans font-medium uppercase tracking-[0.1em] text-text-muted">
                   Key Decisions
                 </h3>
                 <ul className="space-y-2">
@@ -405,7 +405,7 @@ export function MeetingSummaryScreen() {
               </div>
 
               <div className="rounded-xl border border-border bg-surface p-6">
-                <h3 className="mb-3 text-sm font-medium uppercase tracking-wider text-text-muted">
+                <h3 className="mb-3 text-xs font-sans font-medium uppercase tracking-[0.1em] text-text-muted">
                   Open Questions
                 </h3>
                 <ul className="space-y-2">
@@ -485,7 +485,7 @@ export function MeetingSummaryScreen() {
                       {items.map((item) => (
                         <div
                           key={item.id}
-                          className="flex items-start gap-3 rounded-lg border border-border bg-surface p-4 transition-colors hover:bg-surface-hover"
+                          className="card flex items-start gap-3 rounded-lg border border-border bg-surface p-4"
                         >
                           <button
                             onClick={() => toggleActionItem(item.id)}
@@ -506,7 +506,7 @@ export function MeetingSummaryScreen() {
                                 <div
                                   className="h-3 w-3 rounded-full"
                                   style={{
-                                    backgroundColor: speakerColorMap[item.owner_name] || '#6366F1',
+                                    backgroundColor: speakerColorMap[item.owner_name] || '#c4923a',
                                   }}
                                 />
                                 {item.owner_name}
@@ -536,7 +536,7 @@ export function MeetingSummaryScreen() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search transcript..."
-                  className="w-full rounded-lg border border-border bg-surface py-2.5 pl-10 pr-4 text-sm text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
+                  className="w-full rounded-lg border border-border bg-surface-light py-2.5 pl-10 pr-4 text-sm font-sans text-text-primary placeholder:text-text-muted"
                 />
               </div>
             </div>
@@ -547,7 +547,7 @@ export function MeetingSummaryScreen() {
                     <div
                       className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium text-white"
                       style={{
-                        backgroundColor: speakerColorMap[segment.speaker_name || segment.diarization_id] || '#6366F1',
+                        backgroundColor: speakerColorMap[segment.speaker_name || segment.diarization_id] || '#c4923a',
                       }}
                     >
                       {(segment.speaker_name || segment.diarization_id)[0]}
@@ -592,10 +592,10 @@ export function MeetingSummaryScreen() {
                 <button
                   onClick={handleLaunchAgents}
                   disabled={isLaunching || agentActions.every((a) => !a.enabled || a.status !== 'pending')}
-                  className={`flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium text-white transition-all ${
+                  className={`flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-sans font-medium transition-all ${
                     isLaunching || agentActions.every((a) => !a.enabled || a.status !== 'pending')
-                      ? 'cursor-not-allowed bg-surface-hover text-text-muted'
-                      : 'bg-accent hover:bg-accent-hover'
+                      ? 'cursor-not-allowed bg-border/40 text-text-muted'
+                      : 'btn-gold'
                   }`}
                 >
                   {isLaunching ? (
@@ -635,7 +635,7 @@ export function MeetingSummaryScreen() {
                           className="text-text-muted transition-colors hover:text-text-primary disabled:cursor-not-allowed"
                         >
                           {action.enabled ? (
-                            <ToggleRight className="h-6 w-6 text-accent" />
+                            <ToggleRight className="h-6 w-6" style={{ color: 'var(--gold)' }} />
                           ) : (
                             <ToggleLeft className="h-6 w-6" />
                           )}

@@ -1,71 +1,184 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,400;1,9..144,600&family=Instrument+Sans:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: #27272A;
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
-}
-
-/* Drag region for Electron title bar */
-.drag-region {
-  -webkit-app-region: drag;
-}
-.no-drag {
-  -webkit-app-region: no-drag;
+/* ─── Folio design tokens ─── */
+:root {
+  --ink:        #1c1917;
+  --charcoal:   #292524;
+  --warm-dk:    #44403c;
+  --warm-md:    #78716c;
+  --warm-lt:    #a8a29e;
+  --border:     #d6d3d1;
+  --rule:       #e7e5e4;
+  --parchment:  #faf9f7;
+  --cream:      #fdfcfb;
+  --white:      #ffffff;
+  --gold:       #c4923a;
+  --gold-lt:    #d4aa62;
+  --gold-dk:    #92681e;
+  --gold-bg:    rgba(196, 146, 58, 0.07);
+  --shadow-sm:  0 1px 3px rgba(28,25,23,0.06), 0 1px 2px rgba(28,25,23,0.04);
+  --shadow-md:  0 4px 16px rgba(28,25,23,0.08), 0 2px 6px rgba(28,25,23,0.05);
+  --shadow-lg:  0 12px 40px rgba(28,25,23,0.12), 0 4px 12px rgba(28,25,23,0.07);
 }
 
-/* Waveform animation */
+/* ─── Global base ─── */
+*, *::before, *::after {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: rgba(196, 146, 58, 0.18);
+  color: var(--ink);
+}
+
+input, textarea {
+  caret-color: var(--gold);
+}
+
+input:focus, textarea:focus {
+  border-color: var(--gold-lt);
+  box-shadow: 0 0 0 3px rgba(196, 146, 58, 0.12);
+  outline: none;
+}
+
+/* ─── Scrollbar ─── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border); }
+scrollbar-width: thin;
+scrollbar-color: var(--rule) transparent;
+
+/* ─── Electron drag region ─── */
+.drag-region { -webkit-app-region: drag; }
+.no-drag     { -webkit-app-region: no-drag; }
+
+/* ─── App entrance ─── */
+@keyframes springIn {
+  0%   { transform: scale(0.96) translateY(6px); opacity: 0; }
+  60%  { transform: scale(1.01) translateY(-1px); opacity: 1; }
+  80%  { transform: scale(0.995) translateY(0.5px); }
+  100% { transform: scale(1) translateY(0); }
+}
+.app {
+  animation: springIn 0.55s cubic-bezier(0.34, 1.36, 0.64, 1) both;
+}
+
+/* ─── List item staggered entrance ─── */
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(5px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.item:nth-child(1)  { animation: fadeSlide 0.35s ease 0.06s both; }
+.item:nth-child(2)  { animation: fadeSlide 0.35s ease 0.11s both; }
+.item:nth-child(3)  { animation: fadeSlide 0.35s ease 0.16s both; }
+.item:nth-child(4)  { animation: fadeSlide 0.35s ease 0.21s both; }
+.item:nth-child(5)  { animation: fadeSlide 0.35s ease 0.26s both; }
+.item:nth-child(6)  { animation: fadeSlide 0.35s ease 0.31s both; }
+.item:nth-child(7)  { animation: fadeSlide 0.35s ease 0.36s both; }
+.item:nth-child(8)  { animation: fadeSlide 0.35s ease 0.41s both; }
+.item:nth-child(9)  { animation: fadeSlide 0.35s ease 0.46s both; }
+.item:nth-child(10) { animation: fadeSlide 0.35s ease 0.51s both; }
+
+/* ─── Breathing status indicator ─── */
+@keyframes breathe {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.5; transform: scale(0.8); }
+}
+.status-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 4px rgba(196, 146, 58, 0.5);
+  animation: breathe 3s ease-in-out infinite;
+}
+
+/* ─── Button spring press ─── */
+.btn {
+  transition: transform 0.15s cubic-bezier(0.34, 1.5, 0.64, 1), box-shadow 0.15s ease;
+}
+.btn:hover  { transform: translateY(-1px); }
+.btn:active { transform: scale(0.96); }
+
+/* ─── CTA button (gold) ─── */
+.btn-gold {
+  background: var(--gold);
+  color: var(--ink);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(196,146,58,0.3), 0 1px 3px rgba(196,146,58,0.2);
+  transition: transform 0.15s cubic-bezier(0.34, 1.5, 0.64, 1), background 0.15s ease, box-shadow 0.15s ease;
+}
+.btn-gold:hover {
+  background: var(--gold-lt);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(196,146,58,0.4);
+}
+.btn-gold:active { transform: scale(0.97); }
+
+/* ─── Card hover lift ─── */
+.card {
+  transition: background 0.18s ease, transform 0.15s cubic-bezier(0.34, 1.4, 0.64, 1), box-shadow 0.15s ease;
+}
+.card:hover  { transform: translateX(2px); background: var(--parchment); }
+.card:active { transform: scale(0.99) translateX(2px); }
+
+/* ─── Active sidebar nav item indicator ─── */
+.nav-item-active {
+  position: relative;
+}
+.nav-item-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 25%;
+  height: 50%;
+  width: 2px;
+  background: var(--gold);
+  border-radius: 0 2px 2px 0;
+  box-shadow: 0 0 6px rgba(196, 146, 58, 0.4);
+}
+
+/* ─── Waveform animation ─── */
 @keyframes waveform {
   0%, 100% { height: 4px; }
-  50% { height: 20px; }
+  50%       { height: 20px; }
 }
-.waveform-bar {
-  animation: waveform 0.8s ease-in-out infinite;
-}
+.waveform-bar { animation: waveform 0.8s ease-in-out infinite; }
 .waveform-bar:nth-child(2) { animation-delay: 0.1s; }
 .waveform-bar:nth-child(3) { animation-delay: 0.2s; }
 .waveform-bar:nth-child(4) { animation-delay: 0.3s; }
 .waveform-bar:nth-child(5) { animation-delay: 0.15s; }
 
-/* Pulse animation for recording indicator */
+/* ─── Recording pulse ─── */
 @keyframes pulse-recording {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
+  50%       { opacity: 0.4; }
 }
-.recording-pulse {
-  animation: pulse-recording 1.5s ease-in-out infinite;
-}
+.recording-pulse { animation: pulse-recording 1.5s ease-in-out infinite; }
 
-/* Skeleton loading animation */
+/* ─── Skeleton loading ─── */
 @keyframes skeleton-shimmer {
-  0% { background-position: -200px 0; }
+  0%   { background-position: -200px 0; }
   100% { background-position: calc(200px + 100%) 0; }
 }
 .skeleton {
-  background-color: #27272A;
-  background-image: linear-gradient(90deg, #27272A, #3f3f46, #27272A);
+  background-color: var(--rule);
+  background-image: linear-gradient(90deg, var(--rule), var(--parchment), var(--rule));
   background-size: 200px 100%;
   background-repeat: no-repeat;
   animation: skeleton-shimmer 1.5s ease-in-out infinite;
   border-radius: 4px;
 }
 
-/* Mic glow animation */
+/* ─── Mic glow (gold-tinted) ─── */
 @keyframes mic-glow {
-  0%, 100% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.1); }
-  50% { box-shadow: 0 0 40px rgba(99, 102, 241, 0.3); }
+  0%, 100% { box-shadow: 0 0 20px rgba(196, 146, 58, 0.15); }
+  50%       { box-shadow: 0 0 40px rgba(196, 146, 58, 0.4); }
 }
-.mic-glow {
-  animation: mic-glow 2s ease-in-out infinite;
-}
+.mic-glow { animation: mic-glow 2s ease-in-out infinite; }

@@ -7,7 +7,7 @@ interface AppLayoutProps {
 
 export function AppLayout({ children }: AppLayoutProps) {
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="app flex h-screen overflow-hidden bg-background">
       {/* Title bar drag region */}
       <div className="drag-region fixed top-0 left-0 right-0 h-8 z-50" />
 
