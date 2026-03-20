@@ -39,7 +39,6 @@ export function MeetingHistory() {
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   }, [meetings, search, typeFilter]);
 
-  // Only show filter options for meeting types that exist in the data
   const availableTypes = useMemo(() => {
     const typeIds = new Set(meetings.map((m) => m.meeting_type));
     return MEETING_TYPES.filter((t) => typeIds.has(t.id));
@@ -49,7 +48,9 @@ export function MeetingHistory() {
     <div className="flex-1 overflow-y-auto p-8">
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-2xl font-semibold text-text-primary">Meeting History</h1>
+        <h1 className="font-display italic text-2xl font-semibold text-text-primary" style={{ letterSpacing: '-0.02em' }}>
+          Meeting History
+        </h1>
       </div>
 
       {/* Search bar */}
@@ -60,7 +61,7 @@ export function MeetingHistory() {
           placeholder="Search meetings..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full rounded-lg border border-border bg-surface-light py-2.5 pl-10 pr-4 text-sm text-text-primary placeholder:text-text-muted outline-none transition-colors focus:border-accent"
+          className="w-full rounded-lg border border-border bg-surface-light py-2.5 pl-10 pr-4 text-sm font-sans text-text-primary placeholder:text-text-muted"
         />
       </div>
 
@@ -68,10 +69,10 @@ export function MeetingHistory() {
       <div className="mb-6 flex flex-wrap gap-2">
         <button
           onClick={() => setTypeFilter('all')}
-          className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+          className={`rounded-lg px-3 py-1.5 text-xs font-sans font-medium transition-all ${
             typeFilter === 'all'
-              ? 'bg-accent text-white'
-              : 'border border-border bg-surface-light text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+              ? 'btn-gold'
+              : 'border border-border bg-surface text-text-secondary hover:bg-surface-light hover:text-text-primary'
           }`}
         >
           All Types
@@ -80,10 +81,10 @@ export function MeetingHistory() {
           <button
             key={mt.id}
             onClick={() => setTypeFilter(mt.id)}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-sans font-medium transition-all ${
               typeFilter === mt.id
-                ? 'text-white'
-                : 'border border-border bg-surface-light text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+                ? 'text-white shadow-sm'
+                : 'border border-border bg-surface text-text-secondary hover:bg-surface-light hover:text-text-primary'
             }`}
             style={typeFilter === mt.id ? { backgroundColor: mt.color } : undefined}
           >
@@ -98,10 +99,10 @@ export function MeetingHistory() {
 
       {/* Meeting list */}
       {filteredMeetings.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-surface-light py-16">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-surface py-16">
           <Inbox className="mb-3 h-10 w-10 text-text-muted" />
-          <p className="text-sm font-medium text-text-secondary">No meetings found</p>
-          <p className="mt-1 text-xs text-text-muted">
+          <p className="text-sm font-sans font-medium text-text-secondary">No meetings found</p>
+          <p className="mt-1 text-xs font-sans text-text-muted">
             {search || typeFilter !== 'all'
               ? 'Try adjusting your search or filters.'
               : 'Start a new meeting to see it here.'}
@@ -115,39 +116,39 @@ export function MeetingHistory() {
               <button
                 key={meeting.id}
                 onClick={() => navigate(`/summary/${meeting.id}`)}
-                className="flex w-full items-center gap-4 rounded-xl border border-border bg-surface-light px-5 py-4 text-left transition-colors hover:border-border/80 hover:bg-surface-hover"
+                className="item card flex w-full items-center gap-4 rounded-xl border border-border bg-surface px-5 py-4 text-left shadow-sm"
               >
                 {/* Meeting type badge */}
                 <div className="flex items-center gap-2 min-w-[140px]">
                   <span
-                    className="inline-block h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: meetingType?.color ?? '#555570' }}
+                    className="inline-block h-2 w-2 rounded-full"
+                    style={{ backgroundColor: meetingType?.color ?? '#a8a29e' }}
                   />
-                  <span className="text-xs font-medium text-text-secondary">
+                  <span className="text-xs font-sans font-medium tracking-wide text-text-muted">
                     {meetingType?.name ?? 'Unknown'}
                   </span>
                 </div>
 
                 {/* Title */}
-                <span className="flex-1 truncate text-sm font-medium text-text-primary">
+                <span className="flex-1 truncate text-sm font-sans font-medium text-text-primary">
                   {meeting.title}
                 </span>
 
                 {/* Date */}
-                <span className="text-xs text-text-muted whitespace-nowrap">
+                <span className="text-xs font-sans text-text-muted whitespace-nowrap">
                   {meeting.started_at ? formatMeetingDate(meeting.started_at) : 'Not started'}
                 </span>
 
                 {/* Duration */}
                 {meeting.duration_seconds != null && (
-                  <span className="min-w-[60px] text-right text-xs text-text-muted">
+                  <span className="min-w-[60px] text-right text-xs font-sans text-text-muted">
                     {formatDuration(meeting.duration_seconds)}
                   </span>
                 )}
 
                 {/* Status */}
                 {meeting.status === 'completed' && (
-                  <span className="rounded-full bg-success/10 px-2.5 py-0.5 text-xs font-medium text-success">
+                  <span className="rounded-full bg-success/10 px-2.5 py-0.5 text-xs font-sans font-medium text-success">
                     Completed
                   </span>
                 )}

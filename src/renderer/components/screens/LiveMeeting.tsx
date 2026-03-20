@@ -92,7 +92,7 @@ export function LiveMeeting() {
         if (timeDomainData.length > 0) {
           // Draw waveform
           ctx.lineWidth = 2;
-          ctx.strokeStyle = `rgba(99, 102, 241, ${0.4 + level * 0.6})`;
+          ctx.strokeStyle = `rgba(196, 146, 58, ${0.4 + level * 0.6})`;
           ctx.beginPath();
 
           const sliceWidth = width / timeDomainData.length;
@@ -116,15 +116,15 @@ export function LiveMeeting() {
           // Draw glow effect when speaking
           if (level > 0.05) {
             ctx.shadowBlur = 10 + level * 30;
-            ctx.shadowColor = 'rgba(99, 102, 241, 0.5)';
-            ctx.strokeStyle = `rgba(99, 102, 241, ${0.6 + level * 0.4})`;
+            ctx.shadowColor = 'rgba(196, 146, 58, 0.5)';
+            ctx.strokeStyle = `rgba(196, 146, 58, ${0.6 + level * 0.4})`;
             ctx.lineWidth = 2.5;
             ctx.stroke();
             ctx.shadowBlur = 0;
           }
         } else {
           // Flat line
-          ctx.strokeStyle = 'rgba(99, 102, 241, 0.3)';
+          ctx.strokeStyle = 'rgba(196, 146, 58, 0.3)';
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(0, height / 2);
@@ -133,7 +133,7 @@ export function LiveMeeting() {
         }
       } else {
         // Idle / no capture — flat line
-        ctx.strokeStyle = 'rgba(99, 102, 241, 0.2)';
+        ctx.strokeStyle = 'rgba(196, 146, 58, 0.2)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(0, height / 2);
@@ -178,9 +178,9 @@ export function LiveMeeting() {
       {/* Top bar */}
       <div className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <div className="recording-pulse flex items-center gap-2 rounded-full bg-danger/20 px-3 py-1.5">
+          <div className="recording-pulse flex items-center gap-2 rounded-full border border-danger/30 bg-danger/10 px-3 py-1.5">
             <div className="h-2 w-2 rounded-full bg-danger" />
-            <span className="text-xs font-medium text-danger">Recording</span>
+            <span className="text-xs font-sans font-medium text-danger">Recording</span>
           </div>
           {meetingType && (
             <span
@@ -202,7 +202,7 @@ export function LiveMeeting() {
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2 text-text-secondary">
             <Clock className="h-4 w-4" />
-            <span className="font-mono text-sm">{formatTime(elapsedSeconds)}</span>
+            <span className="font-mono text-sm tabular-nums">{formatTime(elapsedSeconds)}</span>
           </div>
           <button
             onClick={handleEndMeeting}
@@ -229,15 +229,15 @@ export function LiveMeeting() {
           <div
             className="flex h-24 w-24 items-center justify-center rounded-full transition-all duration-150"
             style={{
-              backgroundColor: `rgba(99, 102, 241, ${0.1 + audioLevel * 0.3})`,
+              backgroundColor: `rgba(196, 146, 58, ${0.1 + audioLevel * 0.3})`,
               boxShadow: audioLevel > 0.05
-                ? `0 0 ${20 + audioLevel * 60}px rgba(99, 102, 241, ${0.2 + audioLevel * 0.4})`
+                ? `0 0 ${20 + audioLevel * 60}px rgba(196, 146, 58, ${0.2 + audioLevel * 0.4})`
                 : 'none',
             }}
           >
             <Mic
               className="h-10 w-10 transition-colors"
-              style={{ color: `rgba(99, 102, 241, ${0.5 + audioLevel * 0.5})` }}
+              style={{ color: `rgba(196, 146, 58, ${0.5 + audioLevel * 0.5})` }}
             />
           </div>
 
@@ -273,10 +273,10 @@ export function LiveMeeting() {
 
         {/* Meeting title */}
         <div className="text-center">
-          <h2 className="text-xl font-semibold text-text-primary">
+          <h2 className="font-display italic text-xl font-semibold text-text-primary" style={{ letterSpacing: '-0.02em' }}>
             {currentMeeting?.title || 'Meeting in Progress'}
           </h2>
-          <p className="mt-2 text-sm text-text-muted">
+          <p className="mt-2 text-sm font-sans text-text-muted">
             {demoMode
               ? 'Demo Mode — using pre-loaded audio sample'
               : 'Recording in progress — analysis begins when you end the meeting'}

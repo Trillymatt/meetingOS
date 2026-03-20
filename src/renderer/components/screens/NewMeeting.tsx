@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, User, Check } from 'lucide-react';
+import { ArrowLeft, Check } from 'lucide-react';
 import * as Icons from 'lucide-react';
 import { MEETING_TYPES } from '../../../config/meeting-types';
 import { useMeetingStore } from '../../stores/meeting-store';
@@ -40,16 +40,18 @@ export function NewMeeting() {
       <div className="mb-8 flex items-center gap-4">
         <button
           onClick={() => navigate('/')}
-          className="rounded-lg p-2 text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+          className="rounded-lg p-2 text-text-muted transition-all hover:bg-surface-light hover:text-text-primary"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
-        <h1 className="text-2xl font-semibold text-text-primary">New Meeting</h1>
+        <h1 className="font-display italic text-2xl font-semibold text-text-primary" style={{ letterSpacing: '-0.02em' }}>
+          New Meeting
+        </h1>
       </div>
 
       {/* Meeting Type Selector */}
       <section className="mb-8">
-        <h2 className="mb-4 text-sm font-medium uppercase tracking-wider text-text-muted">
+        <h2 className="mb-4 text-xs font-sans font-medium uppercase tracking-[0.1em] text-text-muted">
           Meeting Type
         </h2>
         <div className="grid grid-cols-3 gap-3">
@@ -62,8 +64,8 @@ export function NewMeeting() {
                 onClick={() => setSelectedType(type.id)}
                 className={`group relative flex flex-col items-start gap-3 rounded-xl border p-4 text-left transition-all ${
                   isSelected
-                    ? 'border-accent bg-accent/10'
-                    : 'border-border bg-surface hover:border-border-light hover:bg-surface-hover'
+                    ? 'border-accent bg-accent/10 shadow-gold'
+                    : 'border-border bg-surface shadow-sm hover:border-accent/40 hover:bg-surface-light hover:shadow-md'
                 }`}
               >
                 {isSelected && (
@@ -73,13 +75,13 @@ export function NewMeeting() {
                 )}
                 <div
                   className="flex h-10 w-10 items-center justify-center rounded-lg"
-                  style={{ backgroundColor: `${type.color}20`, color: type.color }}
+                  style={{ backgroundColor: `${type.color}18`, color: type.color }}
                 >
                   <Icon className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-text-primary">{type.name}</p>
-                  <p className="mt-0.5 text-xs text-text-muted line-clamp-2">
+                  <p className="text-sm font-sans font-medium text-text-primary">{type.name}</p>
+                  <p className="mt-0.5 text-xs font-sans text-text-muted line-clamp-2">
                     {type.description}
                   </p>
                 </div>
@@ -91,7 +93,7 @@ export function NewMeeting() {
 
       {/* Meeting Title */}
       <section className="mb-8">
-        <h2 className="mb-4 text-sm font-medium uppercase tracking-wider text-text-muted">
+        <h2 className="mb-4 text-xs font-sans font-medium uppercase tracking-[0.1em] text-text-muted">
           Meeting Title
         </h2>
         <input
@@ -99,13 +101,13 @@ export function NewMeeting() {
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Auto-generated if left blank..."
-          className="w-full rounded-lg border border-border bg-surface px-4 py-3 text-sm text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
+          className="w-full rounded-lg border border-border bg-surface-light px-4 py-3 text-sm font-sans text-text-primary placeholder:text-text-muted"
         />
       </section>
 
       {/* Participants */}
       <section className="mb-10">
-        <h2 className="mb-4 text-sm font-medium uppercase tracking-wider text-text-muted">
+        <h2 className="mb-4 text-xs font-sans font-medium uppercase tracking-[0.1em] text-text-muted">
           Participants
         </h2>
         <div className="flex flex-wrap gap-3">
@@ -115,15 +117,15 @@ export function NewMeeting() {
               <button
                 key={speaker.id}
                 onClick={() => toggleSpeaker(speaker.id)}
-                className={`flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition-all ${
+                className={`flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-sans transition-all ${
                   isSelected
-                    ? 'border-accent bg-accent/10 text-text-primary'
-                    : 'border-border bg-surface text-text-secondary hover:border-border-light'
+                    ? 'border-accent/50 bg-accent/10 text-text-primary shadow-sm'
+                    : 'border-border bg-surface text-text-secondary hover:border-accent/30'
                 }`}
               >
                 <div
                   className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium text-white"
-                  style={{ backgroundColor: speaker.avatar_color || '#6366F1' }}
+                  style={{ backgroundColor: speaker.avatar_color || '#c4923a' }}
                 >
                   {speaker.name[0]}
                 </div>
@@ -133,7 +135,7 @@ export function NewMeeting() {
             );
           })}
         </div>
-        <p className="mt-2 text-xs text-text-muted">
+        <p className="mt-2 text-xs font-sans text-text-muted">
           Participants can introduce themselves during the meeting and will be automatically identified.
         </p>
       </section>
@@ -143,10 +145,10 @@ export function NewMeeting() {
         <button
           onClick={handleStart}
           disabled={!selectedType}
-          className={`rounded-lg px-8 py-3 text-sm font-medium text-white transition-all ${
+          className={`rounded-lg px-8 py-3 text-sm font-sans font-medium transition-all ${
             selectedType
-              ? 'bg-accent hover:bg-accent-hover'
-              : 'cursor-not-allowed bg-surface-hover text-text-muted'
+              ? 'btn-gold'
+              : 'cursor-not-allowed bg-border/40 text-text-muted'
           }`}
         >
           Start Meeting

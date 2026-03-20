@@ -81,7 +81,6 @@ export function Settings() {
       setConfirmDeleteId(null);
     } else {
       setConfirmDeleteId(speakerId);
-      // Reset confirm state after 3 seconds
       setTimeout(() => setConfirmDeleteId(null), 3000);
     }
   };
@@ -90,7 +89,6 @@ export function Settings() {
     return (Icons as unknown as Record<string, React.ComponentType<{ className?: string }>>)[iconName] || Icons.Circle;
   };
 
-  // Build integration list with real Gmail status
   const integrationsList: (Integration & { comingSoon?: boolean })[] = INTEGRATIONS.map((i) => ({
     ...i,
     connected: i.id === 'gmail' ? gmailConnection.connected : false,
@@ -101,56 +99,54 @@ export function Settings() {
   return (
     <div className="mx-auto max-w-3xl">
       <div className="mb-8 flex items-center gap-3">
-        <SettingsIcon className="h-6 w-6 text-text-secondary" />
-        <h1 className="text-2xl font-semibold text-text-primary">Settings</h1>
+        <SettingsIcon className="h-5 w-5 text-text-muted" />
+        <h1 className="font-display italic text-2xl font-semibold text-text-primary" style={{ letterSpacing: '-0.02em' }}>
+          Settings
+        </h1>
       </div>
 
       {/* User Profile */}
-      <section className="mb-8 rounded-xl border border-border bg-surface p-6">
-        <div className="mb-4 flex items-center gap-2">
-          <User className="h-5 w-5 text-text-secondary" />
-          <h2 className="text-base font-medium text-text-primary">Profile</h2>
+      <section className="mb-6 rounded-xl border border-border bg-surface p-6 shadow-sm">
+        <div className="mb-5 flex items-center gap-2">
+          <User className="h-4 w-4 text-text-muted" />
+          <h2 className="text-xs font-sans font-medium uppercase tracking-[0.1em] text-text-muted">Profile</h2>
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="mb-1 block text-sm text-text-secondary">Name</label>
+            <label className="mb-1.5 block text-xs font-sans font-medium text-text-muted">Name</label>
             <input
               type="text"
               value={userProfile.name}
-              onChange={(e) =>
-                setUserProfile({ ...userProfile, name: e.target.value })
-              }
+              onChange={(e) => setUserProfile({ ...userProfile, name: e.target.value })}
               placeholder="Your name"
-              className="w-full rounded-lg border border-border bg-surface-light px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
+              className="w-full rounded-lg border border-border bg-surface-light px-4 py-2.5 text-sm font-sans text-text-primary placeholder:text-text-muted"
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-text-secondary">Role</label>
+            <label className="mb-1.5 block text-xs font-sans font-medium text-text-muted">Role</label>
             <input
               type="text"
               value={userProfile.role}
-              onChange={(e) =>
-                setUserProfile({ ...userProfile, role: e.target.value })
-              }
+              onChange={(e) => setUserProfile({ ...userProfile, role: e.target.value })}
               placeholder="Your role"
-              className="w-full rounded-lg border border-border bg-surface-light px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
+              className="w-full rounded-lg border border-border bg-surface-light px-4 py-2.5 text-sm font-sans text-text-primary placeholder:text-text-muted"
             />
           </div>
         </div>
       </section>
 
       {/* Demo Mode */}
-      <section className="mb-8 rounded-xl border border-border bg-surface p-6">
+      <section className="mb-6 rounded-xl border border-border bg-surface p-6 shadow-sm">
         <div className="mb-4 flex items-center gap-2">
-          <PlayCircle className="h-5 w-5 text-text-secondary" />
-          <h2 className="text-base font-medium text-text-primary">Demo Mode</h2>
+          <PlayCircle className="h-4 w-4 text-text-muted" />
+          <h2 className="text-xs font-sans font-medium uppercase tracking-[0.1em] text-text-muted">Demo Mode</h2>
         </div>
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm text-text-secondary">
+            <p className="text-sm font-sans text-text-secondary">
               Use pre-loaded audio and demo transcript instead of real recording
             </p>
-            <p className="mt-1 text-xs text-text-muted">
+            <p className="mt-1 text-xs font-sans text-text-muted">
               Bypasses real recording. Still uses real Claude extraction if API key is configured.
             </p>
           </div>
@@ -159,7 +155,7 @@ export function Settings() {
             className="text-text-muted transition-colors hover:text-text-primary"
           >
             {demoMode ? (
-              <ToggleRight className="h-8 w-8 text-accent" />
+              <ToggleRight className="h-8 w-8" style={{ color: 'var(--gold)' }} />
             ) : (
               <ToggleLeft className="h-8 w-8" />
             )}
@@ -168,39 +164,39 @@ export function Settings() {
       </section>
 
       {/* API Status */}
-      <section className="mb-8 rounded-xl border border-border bg-surface p-6">
+      <section className="mb-6 rounded-xl border border-border bg-surface p-6 shadow-sm">
         <div className="mb-4 flex items-center gap-2">
-          <Key className="h-5 w-5 text-text-secondary" />
-          <h2 className="text-base font-medium text-text-primary">API Status</h2>
+          <Key className="h-4 w-4 text-text-muted" />
+          <h2 className="text-xs font-sans font-medium uppercase tracking-[0.1em] text-text-muted">API Status</h2>
         </div>
-        <p className="mb-4 text-xs text-text-muted">
+        <p className="mb-4 text-xs font-sans text-text-muted">
           Set API keys in your .env file. Keys prefixed with VITE_ are available to the app.
         </p>
-        <div className="space-y-3">
+        <div className="space-y-2">
           <div className="flex items-center justify-between rounded-lg border border-border bg-surface-light p-3">
             <div>
-              <p className="text-sm font-medium text-text-primary">Anthropic (Claude)</p>
-              <p className="text-xs text-text-muted">VITE_ANTHROPIC_API_KEY</p>
+              <p className="text-sm font-sans font-medium text-text-primary">Anthropic (Claude)</p>
+              <p className="text-xs font-sans text-text-muted">VITE_ANTHROPIC_API_KEY</p>
             </div>
-            <span className={`text-xs font-medium ${CLAUDE_AVAILABLE ? 'text-success' : 'text-danger'}`}>
+            <span className={`text-xs font-sans font-medium ${CLAUDE_AVAILABLE ? 'text-success' : 'text-danger'}`}>
               {CLAUDE_AVAILABLE ? 'Configured' : 'Not set'}
             </span>
           </div>
           <div className="flex items-center justify-between rounded-lg border border-border bg-surface-light p-3">
             <div>
-              <p className="text-sm font-medium text-text-primary">Deepgram (Transcription)</p>
-              <p className="text-xs text-text-muted">VITE_DEEPGRAM_API_KEY</p>
+              <p className="text-sm font-sans font-medium text-text-primary">Deepgram (Transcription)</p>
+              <p className="text-xs font-sans text-text-muted">VITE_DEEPGRAM_API_KEY</p>
             </div>
-            <span className={`text-xs font-medium ${DEEPGRAM_AVAILABLE ? 'text-success' : 'text-text-muted'}`}>
+            <span className={`text-xs font-sans font-medium ${DEEPGRAM_AVAILABLE ? 'text-success' : 'text-text-muted'}`}>
               {DEEPGRAM_AVAILABLE ? 'Configured' : 'Optional'}
             </span>
           </div>
           <div className="flex items-center justify-between rounded-lg border border-border bg-surface-light p-3">
             <div>
-              <p className="text-sm font-medium text-text-primary">OpenAI (Whisper fallback)</p>
-              <p className="text-xs text-text-muted">VITE_OPENAI_API_KEY</p>
+              <p className="text-sm font-sans font-medium text-text-primary">OpenAI (Whisper fallback)</p>
+              <p className="text-xs font-sans text-text-muted">VITE_OPENAI_API_KEY</p>
             </div>
-            <span className={`text-xs font-medium ${WHISPER_AVAILABLE ? 'text-success' : 'text-text-muted'}`}>
+            <span className={`text-xs font-sans font-medium ${WHISPER_AVAILABLE ? 'text-success' : 'text-text-muted'}`}>
               {WHISPER_AVAILABLE ? 'Configured' : 'Optional'}
             </span>
           </div>
@@ -208,10 +204,10 @@ export function Settings() {
       </section>
 
       {/* Connected Integrations */}
-      <section className="mb-8 rounded-xl border border-border bg-surface p-6">
+      <section className="mb-6 rounded-xl border border-border bg-surface p-6 shadow-sm">
         <div className="mb-4 flex items-center gap-2">
-          <Link2 className="h-5 w-5 text-text-secondary" />
-          <h2 className="text-base font-medium text-text-primary">Integrations</h2>
+          <Link2 className="h-4 w-4 text-text-muted" />
+          <h2 className="text-xs font-sans font-medium uppercase tracking-[0.1em] text-text-muted">Integrations</h2>
         </div>
         <div className="space-y-3">
           {integrationsList.map((integration) => {
@@ -222,12 +218,12 @@ export function Settings() {
                 key={integration.id}
                 className="flex items-center gap-4 rounded-lg border border-border bg-surface-light p-4"
               >
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-hover">
-                  <Icon className="h-5 w-5 text-text-secondary" />
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-surface">
+                  <Icon className="h-5 w-5 text-text-muted" />
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm font-medium text-text-primary">{integration.name}</p>
-                  <p className="text-xs text-text-muted">
+                  <p className="text-sm font-sans font-medium text-text-primary">{integration.name}</p>
+                  <p className="text-xs font-sans text-text-muted">
                     {isGmail && gmailConnection.connected
                       ? `Connected as ${gmailConnection.email}`
                       : isGmail
@@ -238,13 +234,13 @@ export function Settings() {
                 {isGmail ? (
                   gmailConnection.connected ? (
                     <div className="flex items-center gap-2">
-                      <span className="flex items-center gap-1 text-xs text-success">
+                      <span className="flex items-center gap-1 text-xs font-sans text-success">
                         <Check className="h-3.5 w-3.5" />
                         Connected
                       </span>
                       <button
                         onClick={handleDisconnectGmail}
-                        className="flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs text-text-muted transition-colors hover:border-danger hover:text-danger"
+                        className="flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-sans text-text-muted transition-colors hover:border-danger hover:text-danger"
                       >
                         <Unlink className="h-3 w-3" />
                         Disconnect
@@ -254,7 +250,7 @@ export function Settings() {
                     <button
                       onClick={handleConnectGmail}
                       disabled={isConnectingGmail}
-                      className="flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+                      className="btn-gold flex items-center gap-1 px-3 py-1.5 text-xs font-sans font-medium disabled:opacity-50"
                     >
                       {isConnectingGmail ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -265,7 +261,7 @@ export function Settings() {
                     </button>
                   )
                 ) : (
-                  <span className="rounded-full bg-surface-hover px-3 py-1 text-xs text-text-muted">
+                  <span className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-sans text-text-muted">
                     Coming Soon
                   </span>
                 )}
@@ -276,10 +272,10 @@ export function Settings() {
       </section>
 
       {/* Speaker Profiles */}
-      <section className="mb-8 rounded-xl border border-border bg-surface p-6">
+      <section className="mb-6 rounded-xl border border-border bg-surface p-6 shadow-sm">
         <div className="mb-4 flex items-center gap-2">
-          <User className="h-5 w-5 text-text-secondary" />
-          <h2 className="text-base font-medium text-text-primary">Speaker Profiles</h2>
+          <User className="h-4 w-4 text-text-muted" />
+          <h2 className="text-xs font-sans font-medium uppercase tracking-[0.1em] text-text-muted">Speaker Profiles</h2>
         </div>
         <div className="space-y-2">
           {speakers.map((speaker) => (
@@ -289,25 +285,25 @@ export function Settings() {
             >
               <div
                 className="flex h-9 w-9 items-center justify-center rounded-full text-sm font-medium text-white"
-                style={{ backgroundColor: speaker.avatar_color || '#6366F1' }}
+                style={{ backgroundColor: speaker.avatar_color || '#c4923a' }}
               >
                 {speaker.name[0]}
               </div>
               <div className="flex-1">
-                <p className="text-sm font-medium text-text-primary">{speaker.name}</p>
-                <p className="text-xs text-text-muted">
+                <p className="text-sm font-sans font-medium text-text-primary">{speaker.name}</p>
+                <p className="text-xs font-sans text-text-muted">
                   {speaker.sample_count} voice samples
                 </p>
               </div>
               <button
                 onClick={() => handleDeleteSpeaker(speaker.id)}
                 className={`rounded-lg p-2 text-text-muted transition-colors hover:bg-surface-hover ${
-                  confirmDeleteId === speaker.id ? 'text-danger hover:text-danger' : 'hover:text-danger'
+                  confirmDeleteId === speaker.id ? 'text-danger' : 'hover:text-danger'
                 }`}
                 title={confirmDeleteId === speaker.id ? 'Click again to confirm' : 'Delete speaker'}
               >
                 {confirmDeleteId === speaker.id ? (
-                  <span className="text-xs font-medium text-danger">Confirm?</span>
+                  <span className="text-xs font-sans font-medium text-danger">Confirm?</span>
                 ) : (
                   <Trash2 className="h-4 w-4" />
                 )}
@@ -315,7 +311,7 @@ export function Settings() {
             </div>
           ))}
           {speakers.length === 0 && (
-            <p className="py-4 text-center text-sm text-text-muted">
+            <p className="py-4 text-center text-sm font-sans text-text-muted">
               No voice profiles yet. Speakers will be identified when you record meetings.
             </p>
           )}
@@ -323,52 +319,49 @@ export function Settings() {
       </section>
 
       {/* Notifications */}
-      <section className="rounded-xl border border-border bg-surface p-6">
+      <section className="rounded-xl border border-border bg-surface p-6 shadow-sm">
         <div className="mb-4 flex items-center gap-2">
-          <Bell className="h-5 w-5 text-text-secondary" />
-          <h2 className="text-base font-medium text-text-primary">Notifications</h2>
+          <Bell className="h-4 w-4 text-text-muted" />
+          <h2 className="text-xs font-sans font-medium uppercase tracking-[0.1em] text-text-muted">Notifications</h2>
         </div>
         <div className="space-y-3">
           <label className="flex cursor-pointer items-center justify-between rounded-lg border border-border bg-surface-light p-4">
             <div>
-              <p className="text-sm font-medium text-text-primary">Meeting summary ready</p>
-              <p className="text-xs text-text-muted">Get notified when AI processing is complete</p>
+              <p className="text-sm font-sans font-medium text-text-primary">Meeting summary ready</p>
+              <p className="text-xs font-sans text-text-muted">Get notified when AI processing is complete</p>
             </div>
             <input
               type="checkbox"
               checked={notificationPrefs.summaryReady}
-              onChange={(e) =>
-                setNotificationPrefs({ ...notificationPrefs, summaryReady: e.target.checked })
-              }
-              className="h-4 w-4 rounded border-border accent-accent"
+              onChange={(e) => setNotificationPrefs({ ...notificationPrefs, summaryReady: e.target.checked })}
+              className="h-4 w-4 rounded border-border"
+              style={{ accentColor: 'var(--gold)' }}
             />
           </label>
           <label className="flex cursor-pointer items-center justify-between rounded-lg border border-border bg-surface-light p-4">
             <div>
-              <p className="text-sm font-medium text-text-primary">Agent actions completed</p>
-              <p className="text-xs text-text-muted">Get notified when agents finish executing</p>
+              <p className="text-sm font-sans font-medium text-text-primary">Agent actions completed</p>
+              <p className="text-xs font-sans text-text-muted">Get notified when agents finish executing</p>
             </div>
             <input
               type="checkbox"
               checked={notificationPrefs.agentsCompleted}
-              onChange={(e) =>
-                setNotificationPrefs({ ...notificationPrefs, agentsCompleted: e.target.checked })
-              }
-              className="h-4 w-4 rounded border-border accent-accent"
+              onChange={(e) => setNotificationPrefs({ ...notificationPrefs, agentsCompleted: e.target.checked })}
+              className="h-4 w-4 rounded border-border"
+              style={{ accentColor: 'var(--gold)' }}
             />
           </label>
           <label className="flex cursor-pointer items-center justify-between rounded-lg border border-border bg-surface-light p-4">
             <div>
-              <p className="text-sm font-medium text-text-primary">New speaker detected</p>
-              <p className="text-xs text-text-muted">Alert when an unknown speaker joins a meeting</p>
+              <p className="text-sm font-sans font-medium text-text-primary">New speaker detected</p>
+              <p className="text-xs font-sans text-text-muted">Alert when an unknown speaker joins a meeting</p>
             </div>
             <input
               type="checkbox"
               checked={notificationPrefs.newSpeaker}
-              onChange={(e) =>
-                setNotificationPrefs({ ...notificationPrefs, newSpeaker: e.target.checked })
-              }
-              className="h-4 w-4 rounded border-border accent-accent"
+              onChange={(e) => setNotificationPrefs({ ...notificationPrefs, newSpeaker: e.target.checked })}
+              className="h-4 w-4 rounded border-border"
+              style={{ accentColor: 'var(--gold)' }}
             />
           </label>
         </div>

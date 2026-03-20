@@ -77,7 +77,6 @@ export function Processing() {
       setAgentActions(result.agentActions);
       completeMeeting(meetingId);
 
-      // Navigate to results after a brief pause
       setTimeout(() => navigate(`/summary/${meetingId}`), 800);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Processing failed';
@@ -97,7 +96,6 @@ export function Processing() {
     runPipeline();
   };
 
-  // Determine transcription method label
   const getTranscriptionLabel = () => {
     if (transcriptionSource === 'deepgram') return 'Deepgram Nova-2';
     if (transcriptionSource === 'whisper') return 'OpenAI Whisper';
@@ -111,7 +109,7 @@ export function Processing() {
     <div className="flex h-[calc(100vh-6rem)] items-center justify-center">
       <div className="w-full max-w-md text-center">
         {/* Animated loader */}
-        <div className="mx-auto mb-8 flex h-20 w-20 items-center justify-center rounded-2xl bg-accent/10">
+        <div className="mx-auto mb-8 flex h-20 w-20 items-center justify-center rounded-2xl bg-accent/10 shadow-sm">
           {error ? (
             <AlertCircle className="h-10 w-10 text-danger" />
           ) : (
@@ -119,10 +117,10 @@ export function Processing() {
           )}
         </div>
 
-        <h1 className="mb-2 text-xl font-semibold text-text-primary">
+        <h1 className="mb-2 font-display italic text-xl font-semibold text-text-primary" style={{ letterSpacing: '-0.02em' }}>
           {error ? 'Processing Error' : 'Processing Meeting'}
         </h1>
-        <p className="mb-10 text-sm text-text-muted">
+        <p className="mb-10 text-sm font-sans text-text-muted">
           {error
             ? 'Something went wrong during processing.'
             : `Analyzing with ${CLAUDE_AVAILABLE ? 'Claude AI' : 'demo mode'}...`}
@@ -135,12 +133,12 @@ export function Processing() {
               <div
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all ${
                   step.status === 'done'
-                    ? 'bg-success/20'
+                    ? 'bg-success/15'
                     : step.status === 'running'
-                      ? 'bg-accent/20'
+                      ? 'bg-accent/15'
                       : step.status === 'error'
-                        ? 'bg-danger/20'
-                        : 'bg-surface-hover'
+                        ? 'bg-danger/15'
+                        : 'bg-surface-light border border-border'
                 }`}
               >
                 {step.status === 'done' ? (
@@ -150,12 +148,12 @@ export function Processing() {
                 ) : step.status === 'error' ? (
                   <AlertCircle className="h-4 w-4 text-danger" />
                 ) : (
-                  <div className="h-1.5 w-1.5 rounded-full bg-text-muted" />
+                  <div className="h-1.5 w-1.5 rounded-full bg-border" />
                 )}
               </div>
               <div className="flex-1">
                 <span
-                  className={`text-sm ${
+                  className={`text-sm font-sans ${
                     step.status === 'done'
                       ? 'text-success'
                       : step.status === 'running'
@@ -168,7 +166,7 @@ export function Processing() {
                   {step.label}
                 </span>
                 {step.message && (
-                  <p className="mt-0.5 text-xs text-text-muted">{step.message}</p>
+                  <p className="mt-0.5 text-xs font-sans text-text-muted">{step.message}</p>
                 )}
               </div>
             </div>
@@ -177,7 +175,7 @@ export function Processing() {
 
         {/* Transcription source indicator */}
         {!error && (
-          <div className="mt-6 text-xs text-text-muted">
+          <div className="mt-6 text-xs font-sans text-text-muted">
             Transcription: {getTranscriptionLabel()}
             {!DEEPGRAM_AVAILABLE && !WHISPER_AVAILABLE && !demoMode && (
               <span className="ml-1 text-warning">
@@ -190,12 +188,12 @@ export function Processing() {
         {/* Error state with retry */}
         {error && (
           <div className="mt-6 space-y-4">
-            <div className="rounded-lg border border-danger/30 bg-danger/10 p-4 text-left text-sm text-danger">
+            <div className="rounded-lg border border-danger/30 bg-danger/10 p-4 text-left text-sm font-sans text-danger">
               {error}
             </div>
             <button
               onClick={handleRetry}
-              className="flex items-center gap-2 mx-auto rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
+              className="btn-gold mx-auto flex items-center gap-2 px-5 py-2.5 text-sm font-sans font-medium"
             >
               <RotateCcw className="h-4 w-4" />
               Retry Processing
