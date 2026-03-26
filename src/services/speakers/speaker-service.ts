@@ -11,6 +11,12 @@ import {
   createSpeakerProfile,
   matchSpeakerEmbedding,
 } from '../supabase/queries';
+import {
+  isSpeakerSidecarEnabled,
+  sidecarEnrollSpeaker,
+  sidecarHealthcheck,
+  sidecarIdentifySpeaker,
+} from './sidecar-client';
 
 // ---- Constants ----
 
@@ -88,8 +94,20 @@ export function getNextColor(existingColors: string[]): string {
 export async function enrollSpeaker(
   name: string,
   userId: string,
+  audioSample?: Blob,
 ): Promise<SpeakerProfile> {
-  const embedding = generateMockEmbedding();
+  let embedding = generateMockEmbedding();
+
+  if (audioSample && isSpeakerSidecarEnabled() && (await sidecarHealthcheck())) {
+    try {
+      const sidecar = await sidecarEnrollSpeaker(audioSample, name);
+      if (Array.isArray(sidecar.embedding) && sidecar.embedding.length === EMBEDDING_DIMENSIONS) {
+        embedding = sidecar.embedding;
+      }
+    } catch (err) {
+      console.warn('[speaker-service] Sidecar enroll failed, using mock embedding:', err);
+    }
+  }
 
   const profile = await createSpeakerProfile({
     user_id: userId,
@@ -119,4 +137,32 @@ export async function identifySpeaker(
   }
 
   return matches[0];
+}
+
+/**
+ * Identify speaker directly from audio sample.
+ * Uses sidecar when enabled, then falls back to mock local embedding + pgvector match.
+ */
+export async function identifySpeakerFromAudio(
+  audioSample: Blob,
+  userId: string,
+): Promise<SpeakerMatch | null> {
+  if (isSpeakerSidecarEnabled() && (await sidecarHealthcheck())) {
+    try {
+      const sidecar = await sidecarIdentifySpeaker(audioSample);
+      if (sidecar.match) {
+        return {
+          id: sidecar.match.speaker_id,
+          name: sidecar.match.name,
+          similarity: sidecar.match.confidence,
+        };
+      }
+      return null;
+    } catch (err) {
+      console.warn('[speaker-service] Sidecar identify failed, using fallback:', err);
+    }
+  }
+
+  const fallbackEmbedding = generateMockEmbedding();
+  return identifySpeaker(fallbackEmbedding, userId);
 }

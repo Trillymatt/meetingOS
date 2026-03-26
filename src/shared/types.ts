@@ -26,6 +26,9 @@ export type IntegrationId =
 export type AgentActionStatus = 'pending' | 'queued' | 'running' | 'done' | 'failed';
 export type Priority = 'high' | 'medium' | 'low';
 export type ActionItemType = 'todo' | 'review' | 'decision';
+export type UserRoleType = 'founder' | 'manager' | 'member';
+export type ProcessingMode = 'post' | 'realtime';
+export type AgentLaunchMode = 'confirm' | 'auto';
 
 // ---- Meeting Types Config ----
 
@@ -62,6 +65,8 @@ export interface Meeting {
   user_id: string;
   title: string;
   meeting_type: MeetingTypeId;
+  processing_mode?: ProcessingMode;
+  agent_launch_mode?: AgentLaunchMode;
   status: 'setup' | 'recording' | 'processing' | 'completed';
   started_at: string | null;
   ended_at: string | null;
@@ -77,6 +82,7 @@ export interface SpeakerProfile {
   created_at: string;
   last_seen_at: string | null;
   avatar_color?: string;
+  embeddings?: number[][];
 }
 
 export interface MeetingSpeaker {
@@ -118,11 +124,23 @@ export interface ActionItem {
   task: string;
   owner_speaker_id: string | null;
   owner_name: string;
+  owner_user_id: string | null;
   priority: Priority;
   type: ActionItemType;
   due_date: string | null;
   completed: boolean;
   created_at: string;
+}
+
+export interface TeamConnection {
+  id: string;
+  manager_id: string;
+  report_id: string;
+  created_at: string;
+  report_name?: string;
+  report_email?: string;
+  report_role?: string;
+  report_role_type?: UserRoleType;
 }
 
 export interface AgentAction {

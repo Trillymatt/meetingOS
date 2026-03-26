@@ -6,6 +6,7 @@ import { getMeetingType } from '../../../config/meeting-types';
 import { runProcessingPipeline, type PipelineStage } from '../../../services/processing-pipeline';
 import { DEEPGRAM_AVAILABLE, WHISPER_AVAILABLE } from '../../../services/transcription/transcription-service';
 import { CLAUDE_AVAILABLE } from '../../../services/claude/extraction';
+import { formatAppError } from '../../lib/error-utils';
 
 interface StepState {
   id: PipelineStage;
@@ -34,17 +35,20 @@ export function Processing() {
     setLiveTranscript,
     setProcessingError,
     completeMeeting,
+    updateMeetingTitle,
   } = useMeetingStore();
 
   const [steps, setSteps] = useState<StepState[]>(INITIAL_STEPS);
   const [error, setError] = useState<string | null>(null);
   const [transcriptionSource, setTranscriptionSource] = useState<string | null>(null);
+  const [warnings, setWarnings] = useState<string[]>([]);
   const hasStarted = useRef(false);
 
   const runPipeline = async () => {
     if (!meetingId) return;
 
     setError(null);
+    setWarnings([]);
     setSteps(INITIAL_STEPS);
 
     const meetingType = currentMeeting
@@ -68,18 +72,24 @@ export function Processing() {
             ),
           );
         },
+        !currentMeeting?.title || currentMeeting.title === 'Untitled Meeting',
+        currentMeeting?.user_id,
       );
 
       setTranscriptionSource(result.transcriptionSource);
+      setWarnings(result.warnings || []);
       setLiveTranscript(result.transcript);
       setMeetingSummary(result.summary);
       setActionItems(result.actionItems);
       setAgentActions(result.agentActions);
+      if (result.generatedTitle) {
+        updateMeetingTitle(meetingId, result.generatedTitle);
+      }
       completeMeeting(meetingId);
 
       setTimeout(() => navigate(`/summary/${meetingId}`), 800);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Processing failed';
+      const message = formatAppError(err, { action: 'process this meeting' });
       setError(message);
       setProcessingError(message);
     }
@@ -106,7 +116,7 @@ export function Processing() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-6rem)] items-center justify-center">
+    <div className="flex min-h-[60vh] items-center justify-center">
       <div className="w-full max-w-md text-center">
         {/* Animated loader */}
         <div className="mx-auto mb-8 flex h-20 w-20 items-center justify-center rounded-2xl bg-accent/10 shadow-sm">
@@ -198,6 +208,19 @@ export function Processing() {
               <RotateCcw className="h-4 w-4" />
               Retry Processing
             </button>
+          </div>
+        )}
+
+        {!error && warnings.length > 0 && (
+          <div className="mt-6 space-y-2">
+            {warnings.map((warning) => (
+              <div
+                key={warning}
+                className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-left text-xs text-warning"
+              >
+                {warning}
+              </div>
+            ))}
           </div>
         )}
       </div>

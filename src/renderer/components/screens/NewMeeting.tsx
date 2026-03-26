@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check } from 'lucide-react';
+import { ArrowLeft, Check, Battery, Radio, Bot, ShieldCheck } from 'lucide-react';
 import * as Icons from 'lucide-react';
 import { MEETING_TYPES } from '../../../config/meeting-types';
 import { useMeetingStore } from '../../stores/meeting-store';
-import type { MeetingTypeId } from '../../../shared/types';
+import type { AgentLaunchMode, MeetingTypeId, ProcessingMode } from '../../../shared/types';
 
 export function NewMeeting() {
   const navigate = useNavigate();
@@ -12,6 +12,8 @@ export function NewMeeting() {
   const [selectedType, setSelectedType] = useState<MeetingTypeId | null>(null);
   const [title, setTitle] = useState('');
   const [selectedSpeakers, setSelectedSpeakers] = useState<string[]>([]);
+  const [processingMode, setProcessingMode] = useState<ProcessingMode>('post');
+  const [agentLaunchMode, setAgentLaunchMode] = useState<AgentLaunchMode>('confirm');
 
   useEffect(() => {
     loadSpeakers();
@@ -25,7 +27,7 @@ export function NewMeeting() {
 
   const handleStart = () => {
     if (!selectedType) return;
-    const meeting = createMeeting(title, selectedType, selectedSpeakers);
+    const meeting = createMeeting(title, selectedType, selectedSpeakers, processingMode, agentLaunchMode);
     navigate(`/live/${meeting.id}`);
   };
 
@@ -62,7 +64,7 @@ export function NewMeeting() {
               <button
                 key={type.id}
                 onClick={() => setSelectedType(type.id)}
-                className={`group relative flex flex-col items-start gap-3 rounded-xl border p-4 text-left transition-all ${
+                className={`group relative flex flex-col items-start gap-2.5 rounded-xl border p-3.5 text-left transition-all ${
                   isSelected
                     ? 'border-accent bg-accent/10 shadow-gold'
                     : 'border-border bg-surface shadow-sm hover:border-accent/40 hover:bg-surface-light hover:shadow-md'
@@ -74,13 +76,13 @@ export function NewMeeting() {
                   </div>
                 )}
                 <div
-                  className="flex h-10 w-10 items-center justify-center rounded-lg"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg"
                   style={{ backgroundColor: `${type.color}18`, color: type.color }}
                 >
-                  <Icon className="h-5 w-5" />
+                  <Icon className="h-4.5 w-4.5" />
                 </div>
                 <div>
-                  <p className="text-sm font-sans font-medium text-text-primary">{type.name}</p>
+                  <p className="text-[13px] font-sans font-medium text-text-primary">{type.name}</p>
                   <p className="mt-0.5 text-xs font-sans text-text-muted line-clamp-2">
                     {type.description}
                   </p>
@@ -105,8 +107,49 @@ export function NewMeeting() {
         />
       </section>
 
+      {/* Processing Mode */}
+      <section className="mb-8">
+        <h2 className="mb-4 text-xs font-sans font-medium uppercase tracking-[0.1em] text-text-muted">
+          Processing Mode
+        </h2>
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            onClick={() => setProcessingMode('post')}
+            className={`rounded-xl border p-4 text-left transition-all ${
+              processingMode === 'post'
+                ? 'border-accent bg-accent/10 shadow-gold'
+                : 'border-border bg-surface-light hover:border-accent/30'
+            }`}
+          >
+            <div className="mb-2 flex items-center gap-2">
+              <Battery className="h-4 w-4 text-text-secondary" />
+              <p className="text-sm font-medium text-text-primary">Post-Meeting (Battery Saver)</p>
+            </div>
+            <p className="text-xs text-text-muted">
+              Records now and does full processing when you end the meeting. Best for battery life.
+            </p>
+          </button>
+          <button
+            onClick={() => setProcessingMode('realtime')}
+            className={`rounded-xl border p-4 text-left transition-all ${
+              processingMode === 'realtime'
+                ? 'border-accent bg-accent/10 shadow-gold'
+                : 'border-border bg-surface-light hover:border-accent/30'
+            }`}
+          >
+            <div className="mb-2 flex items-center gap-2">
+              <Radio className="h-4 w-4 text-text-secondary" />
+              <p className="text-sm font-medium text-text-primary">Real-Time Insights</p>
+            </div>
+            <p className="text-xs text-text-muted">
+              Continuously refreshes transcript and live signals while recording. Higher battery usage.
+            </p>
+          </button>
+        </div>
+      </section>
+
       {/* Participants */}
-      <section className="mb-10">
+      <section className="mb-8">
         <h2 className="mb-4 text-xs font-sans font-medium uppercase tracking-[0.1em] text-text-muted">
           Participants
         </h2>
@@ -138,6 +181,47 @@ export function NewMeeting() {
         <p className="mt-2 text-xs font-sans text-text-muted">
           Participants can introduce themselves during the meeting and will be automatically identified.
         </p>
+      </section>
+
+      {/* Agent launch mode */}
+      <section className="mb-10">
+        <h2 className="mb-4 text-xs font-sans font-medium uppercase tracking-[0.1em] text-text-muted">
+          Agent Launch
+        </h2>
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            onClick={() => setAgentLaunchMode('confirm')}
+            className={`rounded-xl border p-4 text-left transition-all ${
+              agentLaunchMode === 'confirm'
+                ? 'border-accent bg-accent/10 shadow-gold'
+                : 'border-border bg-surface-light hover:border-accent/30'
+            }`}
+          >
+            <div className="mb-2 flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-text-secondary" />
+              <p className="text-sm font-medium text-text-primary">Confirm Before Launch</p>
+            </div>
+            <p className="text-xs text-text-muted">
+              Review and toggle agent actions in the summary screen before deployment.
+            </p>
+          </button>
+          <button
+            onClick={() => setAgentLaunchMode('auto')}
+            className={`rounded-xl border p-4 text-left transition-all ${
+              agentLaunchMode === 'auto'
+                ? 'border-accent bg-accent/10 shadow-gold'
+                : 'border-border bg-surface-light hover:border-accent/30'
+            }`}
+          >
+            <div className="mb-2 flex items-center gap-2">
+              <Bot className="h-4 w-4 text-text-secondary" />
+              <p className="text-sm font-medium text-text-primary">Auto Launch Agents</p>
+            </div>
+            <p className="text-xs text-text-muted">
+              Launch enabled agent actions automatically after processing completes.
+            </p>
+          </button>
+        </div>
       </section>
 
       {/* Start Button */}

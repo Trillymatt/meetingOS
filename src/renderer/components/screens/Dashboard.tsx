@@ -1,9 +1,12 @@
 import React, { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, CheckSquare, Bot, ChevronRight, Mic, Activity } from 'lucide-react';
+import { Calendar, CheckSquare, Bot, ChevronRight, Mic, Activity, ArrowRight, Users } from 'lucide-react';
 import { format, isThisWeek } from 'date-fns';
 import { useMeetingStore } from '../../stores/meeting-store';
+import { useAuthStore } from '../../stores/auth-store';
+import { useTeamStore } from '../../stores/team-store';
 import { getMeetingType } from '../../../config/meeting-types';
+import type { ActionItem } from '../../../shared/types';
 
 function formatDuration(seconds: number): string {
   const hours = Math.floor(seconds / 3600);
@@ -16,13 +19,34 @@ function formatMeetingDate(dateStr: string): string {
   return format(new Date(dateStr), "MMM d, yyyy '\u00B7' h:mm a");
 }
 
+function getAllActionItems(meetings: { id: string }[]): ActionItem[] {
+  const items: ActionItem[] = [];
+  for (const m of meetings) {
+    try {
+      const raw = localStorage.getItem(`meetingos_results_${m.id}`);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed.actionItems)) items.push(...parsed.actionItems);
+    } catch { /* skip */ }
+  }
+  return items;
+}
+
 export function Dashboard() {
   const navigate = useNavigate();
-  const { meetings, loadMeetings, userProfile, actionItems } = useMeetingStore();
+  const { meetings, loadMeetings, userProfile } = useMeetingStore();
+  const { user, profile } = useAuthStore();
+  const { loadConnections, getVisibleUserIds, loadAllMembers } = useTeamStore();
+
+  const isFounder = profile?.role_type === 'founder';
+  const isManager = profile?.role_type === 'manager';
+  const showTeamStat = isFounder || isManager;
 
   useEffect(() => {
     loadMeetings();
-  }, [loadMeetings]);
+    loadConnections();
+    if (isFounder) loadAllMembers();
+  }, [loadMeetings, loadConnections, loadAllMembers, isFounder]);
 
   const meetingsThisWeek = useMemo(
     () => meetings.filter((m) => m.started_at && isThisWeek(new Date(m.started_at))),
@@ -37,61 +61,101 @@ export function Dashboard() {
     [meetings],
   );
 
-  const pendingActions = actionItems.filter((a) => !a.completed).length;
+  const allActions = useMemo(() => getAllActionItems(meetings), [meetings]);
+  const myPendingActions = allActions.filter((a) => {
+    if (a.completed) return false;
+    return a.owner_user_id === user?.id
+      || (!a.owner_user_id && profile?.name && a.owner_name.toLowerCase().includes(profile.name.split(' ')[0].toLowerCase()));
+  }).length;
+
+  const teamPendingActions = useMemo(() => {
+    if (!showTeamStat) return 0;
+    const visibleIds = getVisibleUserIds();
+    return allActions.filter((a) => {
+      if (a.completed) return false;
+      return a.owner_user_id && visibleIds.includes(a.owner_user_id) && a.owner_user_id !== user?.id;
+    }).length;
+  }, [allActions, showTeamStat, getVisibleUserIds, user?.id]);
 
   const stats = [
     {
       label: 'Meetings This Week',
       value: meetingsThisWeek.length,
+      helper: meetingsThisWeek.length > 0 ? 'View this week timeline' : 'No meetings yet this week',
       icon: Calendar,
       accent: 'text-accent',
       bg: 'bg-accent/10',
+      onClick: () => navigate('/history?scope=week'),
     },
     {
-      label: 'Action Items',
-      value: `${pendingActions} pending`,
+      label: 'My Action Items',
+      value: `${myPendingActions} pending`,
+      helper: 'Open your todo workspace',
       icon: CheckSquare,
       accent: 'text-warning',
       bg: 'bg-warning/10',
+      onClick: () => navigate('/todos'),
     },
-    {
-      label: 'Agents Run',
-      value: `${meetings.filter((m) => m.status === 'completed').length} completed`,
-      icon: Bot,
-      accent: 'text-success',
-      bg: 'bg-success/10',
-    },
+    showTeamStat
+      ? {
+          label: 'Team Items',
+          value: `${teamPendingActions} pending`,
+          helper: 'See your team\'s action items',
+          icon: Users,
+          accent: 'text-success',
+          bg: 'bg-success/10',
+          onClick: () => navigate('/todos'),
+        }
+      : {
+          label: 'Completed Meetings',
+          value: `${meetings.filter((m) => m.status === 'completed').length} completed`,
+          helper: 'Inspect full summaries and outcomes',
+          icon: Bot,
+          accent: 'text-success',
+          bg: 'bg-success/10',
+          onClick: () => navigate('/history?status=completed'),
+        },
   ];
 
   return (
-    <div className="flex-1 overflow-y-auto p-8">
+    <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="font-display italic text-3xl font-semibold text-text-primary tracking-tight" style={{ letterSpacing: '-0.02em' }}>
+        <h1 className="font-display italic text-2xl font-semibold tracking-tight text-text-primary sm:text-3xl" style={{ letterSpacing: '-0.02em' }}>
           Welcome back{userProfile.name ? `, ${userProfile.name}` : ''}
         </h1>
-        <p className="mt-1.5 text-sm font-sans text-text-muted tracking-wide">
+        <p className="mt-1.5 text-xs font-sans tracking-wide text-text-muted sm:text-sm">
           {format(new Date(), 'EEEE, MMMM d, yyyy')}
+        </p>
+        <p className="mt-3 max-w-2xl text-xs text-text-muted sm:text-sm">
+          You have {myPendingActions} open action item{myPendingActions === 1 ? '' : 's'}
+          {showTeamStat && teamPendingActions > 0 ? ` and ${teamPendingActions} team item${teamPendingActions === 1 ? '' : 's'}` : ''}{' '}
+          this week. Pick up where you left off.
         </p>
       </div>
 
       {/* Stats row */}
-      <div className="mb-10 grid grid-cols-3 gap-4">
-        {stats.map(({ label, value, icon: Icon, accent, bg }, i) => (
-          <div
+      <div className="mb-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {stats.map(({ label, value, helper, icon: Icon, accent, bg, onClick }) => (
+          <button
             key={label}
-            className="item rounded-xl border border-border bg-surface p-5 shadow-sm transition-all hover:shadow-md"
+            onClick={onClick}
+            className="item rounded-xl border border-border bg-surface p-4 text-left shadow-sm transition-all hover:shadow-md sm:p-5"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-sans uppercase tracking-[0.08em] text-text-muted">{label}</p>
-                <p className="mt-2 text-xl font-display font-semibold text-text-primary">{value}</p>
+                <p className="mt-2 text-lg font-display font-semibold text-text-primary sm:text-xl">{value}</p>
+                <div className="mt-2 flex items-center gap-1 text-xs text-text-muted">
+                  <span className="break-words">{helper}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </div>
               </div>
-              <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${bg}`}>
+              <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10 ${bg}`}>
                 <Icon className={`h-5 w-5 ${accent}`} />
               </div>
             </div>
-          </div>
+          </button>
         ))}
       </div>
 

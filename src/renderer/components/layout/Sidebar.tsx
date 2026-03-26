@@ -4,14 +4,28 @@ import {
   Home,
   Plus,
   Clock,
+  CheckSquare,
+  Bot,
   Settings,
   Mic,
   Activity,
+  Users,
 } from 'lucide-react';
 import { useMeetingStore } from '../../stores/meeting-store';
+import { useAuthStore } from '../../stores/auth-store';
 
-const NAV_ITEMS = [
+interface NavItem {
+  to: string;
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  roleGate?: ('founder' | 'manager')[];
+}
+
+const NAV_ITEMS: NavItem[] = [
   { to: '/', icon: Home, label: 'Dashboard' },
+  { to: '/todos', icon: CheckSquare, label: 'Todos' },
+  { to: '/agents', icon: Bot, label: 'Agents' },
+  { to: '/team', icon: Users, label: 'Team', roleGate: ['founder', 'manager'] },
   { to: '/history', icon: Clock, label: 'History' },
   { to: '/settings', icon: Settings, label: 'Settings' },
 ];
@@ -19,16 +33,18 @@ const NAV_ITEMS = [
 export function Sidebar() {
   const navigate = useNavigate();
   const { currentMeeting } = useMeetingStore();
+  const { profile } = useAuthStore();
   const isRecording = currentMeeting?.status === 'recording';
+  const roleType = profile?.role_type || 'member';
 
   return (
-    <aside className="no-drag flex w-[220px] flex-col border-r border-border/20 bg-ink pt-12 pb-4">
+    <aside className="no-drag flex w-[72px] shrink-0 flex-col border-r border-border/20 bg-ink pb-4 pt-12 sm:w-[220px]">
       {/* Logo */}
-      <div className="mb-8 flex items-center gap-2.5 px-5">
+      <div className="mb-8 flex items-center justify-center gap-2.5 px-3 sm:justify-start sm:px-5">
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent">
           <Activity className="h-4 w-4 text-ink" />
         </div>
-        <span className="font-display italic text-lg font-semibold text-white tracking-tight">
+        <span className="hidden font-display italic text-lg font-semibold tracking-tight text-white sm:inline">
           MeetingOS
         </span>
       </div>
@@ -40,13 +56,16 @@ export function Sidebar() {
           className="btn-gold flex w-full items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium font-sans"
         >
           <Plus className="h-4 w-4" />
-          New Meeting
+          <span className="hidden sm:inline">New Meeting</span>
         </button>
       </div>
 
       {/* Navigation */}
       <nav className="flex-1 space-y-0.5 px-3">
-        {NAV_ITEMS.map(({ to, icon: Icon, label }) => (
+        {NAV_ITEMS.filter(({ roleGate }) => {
+          if (!roleGate) return true;
+          return roleGate.includes(roleType as 'founder' | 'manager');
+        }).map(({ to, icon: Icon, label }) => (
           <NavLink
             key={to}
             to={to}
@@ -60,7 +79,7 @@ export function Sidebar() {
             }
           >
             <Icon className="h-4 w-4 shrink-0" />
-            {label}
+            <span className="hidden sm:inline">{label}</span>
           </NavLink>
         ))}
       </nav>
@@ -80,7 +99,7 @@ export function Sidebar() {
             ) : (
               <Mic className="h-3.5 w-3.5" />
             )}
-            <span>
+            <span className="hidden sm:inline">
               {isRecording
                 ? `Recording: ${currentMeeting?.title || 'Meeting'}`
                 : 'No active meeting'}

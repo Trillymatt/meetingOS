@@ -6,8 +6,18 @@ import http from 'http';
 import { URL } from 'url';
 import dotenv from 'dotenv';
 
-// Load .env from project root (needed for GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, etc.)
-dotenv.config({ path: path.join(__dirname, '../../.env') });
+// Load .env — try multiple locations for dev vs packaged builds
+const envPaths = [
+  path.join(__dirname, '../../.env'),            // Dev: project root
+  path.join(process.resourcesPath || '', '.env'), // Packaged: extraResources
+  path.join(app.getPath('userData'), '.env'),     // User config override
+];
+for (const envPath of envPaths) {
+  if (require('fs').existsSync(envPath)) {
+    dotenv.config({ path: envPath });
+    break;
+  }
+}
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -17,8 +27,8 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1400,
     height: 900,
-    minWidth: 1024,
-    minHeight: 700,
+    minWidth: 780,
+    minHeight: 560,
     titleBarStyle: 'hiddenInset',
     trafficLightPosition: { x: 16, y: 16 },
     backgroundColor: '#09090B',
@@ -257,7 +267,6 @@ ipcMain.handle(
   ) => {
     try {
       // Build RFC 2822 MIME message
-      const boundary = `boundary_${Date.now()}`;
       const mimeMessage = [
         `To: ${params.to}`,
         `Subject: ${params.subject}`,

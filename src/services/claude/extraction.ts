@@ -15,10 +15,11 @@ import type {
 
 const MODEL = 'claude-sonnet-4-5';
 const API_URL = 'https://api.anthropic.com/v1/messages';
+const BACKEND_API_URL = (import.meta.env.VITE_BACKEND_API_URL as string | undefined)?.trim();
 
 const apiKey = import.meta.env.VITE_ANTHROPIC_API_KEY as string | undefined;
 
-export const CLAUDE_AVAILABLE = !!apiKey;
+export const CLAUDE_AVAILABLE = !!apiKey || !!BACKEND_API_URL;
 
 // ---- Helpers ----
 
@@ -52,6 +53,33 @@ async function callClaude(
   userContent: string,
   maxTokens = 4096,
 ): Promise<string> {
+  if (BACKEND_API_URL) {
+    const response = await fetch(`${BACKEND_API_URL.replace(/\/$/, '')}/v1/anthropic/messages`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        system_prompt: systemPrompt,
+        user_content: userContent,
+        max_tokens: maxTokens,
+        model: MODEL,
+      }),
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      throw new Error(`Backend Claude error (${response.status}): ${error}`);
+    }
+
+    const data = await response.json();
+    const text = typeof data.text === 'string' ? data.text : '';
+    if (!text) {
+      throw new Error('No text content in backend Claude response');
+    }
+    return text;
+  }
+
   if (!apiKey) {
     throw new Error('ANTHROPIC_API_KEY is not set');
   }
@@ -142,24 +170,35 @@ export async function extractMeetingInsights(
     .map((field) => `- "${field.key}" (${field.type}): ${field.description}`)
     .join('\n');
 
-  const systemPrompt = `You are an expert meeting analyst. Your task is to analyze the following meeting transcript and extract structured insights.
+  const systemPrompt = `You are an expert meeting analyst. Your task is to analyze the following meeting transcript and extract structured insights with concrete, attributable detail.
 
 Meeting type: ${meetingType.name}
 Description: ${meetingType.description}
 
 You must return a single JSON object (no other text) with exactly these top-level keys:
 
-1. "summary" (string): A concise 2–4 sentence summary of the meeting.
+1. "summary" (string): A high-signal summary with enough depth for long meetings:
+   - 5-8 sentences total
+   - Include major themes, what changed, and meaningful context
+   - Mention owners or teams when explicitly stated in the transcript
+   - Avoid vague wording like "they discussed various topics"
 2. "key_decisions" (string[]): Important decisions made during the meeting.
+   - Each decision should be specific and include relevant context or owner when available
 3. "open_questions" (string[]): Unresolved questions or items needing follow-up.
+   - Include who asked or who owns follow-up when the transcript makes it clear
 4. "extraction_data" (object): An object containing the following meeting-type-specific fields:
 ${extractionFields}
 5. "action_items" (array): Each item must have:
-   - "task" (string): A clear description of the action item.
+   - "task" (string): A clear and specific action item with expected outcome.
    - "owner_name" (string): The person responsible (use the speaker name from the transcript).
    - "priority" ("high" | "medium" | "low"): Based on urgency and importance.
    - "type" ("todo" | "review" | "decision"): The nature of the action item.
    - "due_date" (string | null): An ISO date string if a deadline was mentioned, otherwise null.
+
+Quality bar:
+- Be faithful to the transcript. Do not invent facts.
+- Prefer concrete details over generic phrasing.
+- If details are missing, be explicit about uncertainty.
 
 Return ONLY valid JSON. Do not wrap it in markdown code fences.`;
 
@@ -246,6 +285,11 @@ export async function generateMeetingTitle(
   const systemPrompt = `You generate concise, descriptive meeting titles. Given the opening of a meeting transcript, produce a short title (max 8 words) that captures the primary topic or purpose.
 
 Meeting type: ${meetingType.name}
+
+Rules:
+- Prefer concrete nouns and outcomes over generic labels.
+- Do not use "Meeting", "Sync", or "Discussion" unless necessary for clarity.
+- Use title case.
 
 Return ONLY the title as plain text — no quotes, no JSON, no additional commentary.`;
 

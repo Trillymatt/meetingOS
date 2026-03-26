@@ -73,6 +73,26 @@ export async function createSpeakerProfile(data: Partial<SpeakerProfile>) {
   return profile as SpeakerProfile;
 }
 
+export async function updateSpeakerProfile(id: string, data: Partial<SpeakerProfile>) {
+  const { data: profile, error } = await supabase
+    .from('speaker_profiles')
+    .update(data)
+    .eq('id', id)
+    .select()
+    .single();
+  if (error) throw error;
+  return profile as SpeakerProfile;
+}
+
+export async function appendSpeakerEmbedding(profileId: string, embedding: number[]) {
+  const { data, error } = await supabase.rpc('append_speaker_embedding', {
+    profile_id: profileId,
+    new_embedding: embedding,
+  });
+  if (error) throw error;
+  return data as SpeakerProfile;
+}
+
 export async function deleteSpeakerProfile(id: string) {
   const { error } = await supabase
     .from('speaker_profiles')

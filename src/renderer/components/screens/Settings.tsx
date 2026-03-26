@@ -11,16 +11,23 @@ import {
   ExternalLink,
   Mail,
   Loader2,
+  AlertCircle,
   ToggleLeft,
   ToggleRight,
   PlayCircle,
+  LogOut,
+  Wifi,
+  WifiOff,
 } from 'lucide-react';
 import * as Icons from 'lucide-react';
 import { INTEGRATIONS } from '../../../config/integrations';
 import { useMeetingStore } from '../../stores/meeting-store';
+import { useAuthStore } from '../../stores/auth-store';
 import type { Integration } from '../../../shared/types';
 import { CLAUDE_AVAILABLE } from '../../../services/claude/extraction';
 import { DEEPGRAM_AVAILABLE, WHISPER_AVAILABLE } from '../../../services/transcription/transcription-service';
+import { isSpeakerSidecarEnabled, sidecarHealthcheck } from '../../../services/speakers/sidecar-client';
+import { formatAppError } from '../../lib/error-utils';
 
 export function Settings() {
   const {
@@ -37,16 +44,45 @@ export function Settings() {
     setNotificationPrefs,
   } = useMeetingStore();
 
+  const { user, profile: authProfile, signOut, error: authError, clearError } = useAuthStore();
   const [isConnectingGmail, setIsConnectingGmail] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [sidecarStatus, setSidecarStatus] = useState<'checking' | 'online' | 'offline' | 'disabled'>(
+    isSpeakerSidecarEnabled() ? 'checking' : 'disabled',
+  );
 
   useEffect(() => {
     loadSpeakers();
   }, [loadSpeakers]);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    const check = async () => {
+      if (!isSpeakerSidecarEnabled()) {
+        setSidecarStatus('disabled');
+        return;
+      }
+      setSidecarStatus('checking');
+      const healthy = await sidecarHealthcheck();
+      if (!cancelled) {
+        setSidecarStatus(healthy ? 'online' : 'offline');
+      }
+    };
+
+    check();
+    const timer = setInterval(check, 10000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, []);
+
   const handleConnectGmail = async () => {
     if (!window.electronAPI) return;
     setIsConnectingGmail(true);
+    setSettingsError(null);
     try {
       const result = await window.electronAPI.startGoogleOAuth();
       if (result.success && result.tokens) {
@@ -56,23 +92,49 @@ export function Settings() {
           accessToken: result.tokens.access_token,
           refreshToken: result.tokens.refresh_token,
         });
+      } else {
+        const oauthError =
+          'error' in result && typeof result.error === 'string'
+            ? result.error
+            : 'OAuth window was closed before completion.';
+        setSettingsError(
+          formatAppError(oauthError, {
+            action: 'connect Gmail',
+          }),
+        );
       }
     } catch (err) {
       console.error('[Settings] Gmail OAuth error:', err);
+      setSettingsError(formatAppError(err, { action: 'connect Gmail' }));
     }
     setIsConnectingGmail(false);
   };
 
   const handleDisconnectGmail = async () => {
-    if (gmailConnection.accessToken && window.electronAPI) {
-      await window.electronAPI.revokeGoogleToken(gmailConnection.accessToken);
+    setSettingsError(null);
+    try {
+      if (gmailConnection.accessToken && window.electronAPI) {
+        await window.electronAPI.revokeGoogleToken(gmailConnection.accessToken);
+      }
+      setGmailConnection({
+        connected: false,
+        email: '',
+        accessToken: '',
+        refreshToken: '',
+      });
+    } catch (err) {
+      setSettingsError(formatAppError(err, { action: 'disconnect Gmail' }));
     }
-    setGmailConnection({
-      connected: false,
-      email: '',
-      accessToken: '',
-      refreshToken: '',
-    });
+  };
+
+  const handleSignOut = async () => {
+    setSettingsError(null);
+    clearError();
+    await signOut();
+    const signOutError = useAuthStore.getState().error;
+    if (signOutError) {
+      setSettingsError(signOutError);
+    }
   };
 
   const handleDeleteSpeaker = (speakerId: string) => {
@@ -104,6 +166,13 @@ export function Settings() {
           Settings
         </h1>
       </div>
+
+      {(settingsError || authError) && (
+        <div className="mb-6 flex items-start gap-2 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-xs text-danger">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{settingsError || authError}</span>
+        </div>
+      )}
 
       {/* User Profile */}
       <section className="mb-6 rounded-xl border border-border bg-surface p-6 shadow-sm">
@@ -170,13 +239,13 @@ export function Settings() {
           <h2 className="text-xs font-sans font-medium uppercase tracking-[0.1em] text-text-muted">API Status</h2>
         </div>
         <p className="mb-4 text-xs font-sans text-text-muted">
-          Set API keys in your .env file. Keys prefixed with VITE_ are available to the app.
+          For shared downloads, set VITE_BACKEND_API_URL and keep provider keys on your backend. Local VITE_* keys still work for dev.
         </p>
         <div className="space-y-2">
           <div className="flex items-center justify-between rounded-lg border border-border bg-surface-light p-3">
             <div>
               <p className="text-sm font-sans font-medium text-text-primary">Anthropic (Claude)</p>
-              <p className="text-xs font-sans text-text-muted">VITE_ANTHROPIC_API_KEY</p>
+              <p className="text-xs font-sans text-text-muted">VITE_BACKEND_API_URL or VITE_ANTHROPIC_API_KEY</p>
             </div>
             <span className={`text-xs font-sans font-medium ${CLAUDE_AVAILABLE ? 'text-success' : 'text-danger'}`}>
               {CLAUDE_AVAILABLE ? 'Configured' : 'Not set'}
@@ -185,7 +254,7 @@ export function Settings() {
           <div className="flex items-center justify-between rounded-lg border border-border bg-surface-light p-3">
             <div>
               <p className="text-sm font-sans font-medium text-text-primary">Deepgram (Transcription)</p>
-              <p className="text-xs font-sans text-text-muted">VITE_DEEPGRAM_API_KEY</p>
+              <p className="text-xs font-sans text-text-muted">VITE_BACKEND_API_URL or VITE_DEEPGRAM_API_KEY</p>
             </div>
             <span className={`text-xs font-sans font-medium ${DEEPGRAM_AVAILABLE ? 'text-success' : 'text-text-muted'}`}>
               {DEEPGRAM_AVAILABLE ? 'Configured' : 'Optional'}
@@ -194,10 +263,40 @@ export function Settings() {
           <div className="flex items-center justify-between rounded-lg border border-border bg-surface-light p-3">
             <div>
               <p className="text-sm font-sans font-medium text-text-primary">OpenAI (Whisper fallback)</p>
-              <p className="text-xs font-sans text-text-muted">VITE_OPENAI_API_KEY</p>
+              <p className="text-xs font-sans text-text-muted">VITE_BACKEND_API_URL or VITE_OPENAI_API_KEY</p>
             </div>
             <span className={`text-xs font-sans font-medium ${WHISPER_AVAILABLE ? 'text-success' : 'text-text-muted'}`}>
               {WHISPER_AVAILABLE ? 'Configured' : 'Optional'}
+            </span>
+          </div>
+          <div className="flex items-center justify-between rounded-lg border border-border bg-surface-light p-3">
+            <div>
+              <p className="text-sm font-sans font-medium text-text-primary">Speaker Sidecar (pyannote)</p>
+              <p className="text-xs font-sans text-text-muted">
+                VITE_SPEAKER_SIDECAR_ENABLED + VITE_SPEAKER_SIDECAR_URL
+              </p>
+            </div>
+            <span
+              className={`inline-flex items-center gap-1 text-xs font-sans font-medium ${
+                sidecarStatus === 'online'
+                  ? 'text-success'
+                  : sidecarStatus === 'offline'
+                    ? 'text-warning'
+                    : sidecarStatus === 'checking'
+                      ? 'text-text-muted'
+                      : 'text-text-muted'
+              }`}
+            >
+              {sidecarStatus === 'online' && <Wifi className="h-3.5 w-3.5" />}
+              {sidecarStatus === 'offline' && <WifiOff className="h-3.5 w-3.5" />}
+              {sidecarStatus === 'checking' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {sidecarStatus === 'online'
+                ? 'Online'
+                : sidecarStatus === 'offline'
+                  ? 'Unavailable (fallback active)'
+                  : sidecarStatus === 'checking'
+                    ? 'Checking...'
+                    : 'Disabled'}
             </span>
           </div>
         </div>
@@ -319,7 +418,7 @@ export function Settings() {
       </section>
 
       {/* Notifications */}
-      <section className="rounded-xl border border-border bg-surface p-6 shadow-sm">
+      <section className="mb-6 rounded-xl border border-border bg-surface p-6 shadow-sm">
         <div className="mb-4 flex items-center gap-2">
           <Bell className="h-4 w-4 text-text-muted" />
           <h2 className="text-xs font-sans font-medium uppercase tracking-[0.1em] text-text-muted">Notifications</h2>
@@ -364,6 +463,34 @@ export function Settings() {
               style={{ accentColor: 'var(--gold)' }}
             />
           </label>
+        </div>
+      </section>
+
+      {/* Account */}
+      <section className="rounded-xl border border-border bg-surface p-6 shadow-sm">
+        <div className="mb-4 flex items-center gap-2">
+          <LogOut className="h-4 w-4 text-text-muted" />
+          <h2 className="text-xs font-sans font-medium uppercase tracking-[0.1em] text-text-muted">Account</h2>
+        </div>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between rounded-lg border border-border bg-surface-light p-4">
+            <div>
+              <p className="text-sm font-sans font-medium text-text-primary">Signed in as</p>
+              <p className="text-xs font-sans text-text-muted">{user?.email ?? 'Unknown'}</p>
+            </div>
+            <span className="rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-sans font-medium capitalize text-accent">
+              {authProfile?.role_type || 'member'}
+            </span>
+          </div>
+          <div className="flex justify-end">
+            <button
+              onClick={handleSignOut}
+              className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-xs font-sans font-medium text-text-muted transition-colors hover:border-danger hover:text-danger"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Sign Out
+            </button>
+          </div>
         </div>
       </section>
     </div>

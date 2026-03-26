@@ -40,9 +40,9 @@ supabase db reset
 # and run in Supabase SQL Editor
 ```
 
-### 4. Run the Python sidecar (optional)
+### 4. Run the Python sidecar (optional, recommended for speaker work)
 
-The speaker recognition sidecar provides voice enrollment and identification. See [sidecar/README.md](sidecar/README.md) for details.
+The speaker recognition sidecar provides pyannote-compatible HTTP interfaces (`/v1/enroll`, `/v1/identify`, `/v1/process-meeting`) with mocked responses. See [sidecar/README.md](sidecar/README.md) for details.
 
 ```bash
 cd sidecar
@@ -51,6 +51,8 @@ source venv/bin/activate  # or `venv\Scripts\activate` on Windows
 pip install -r requirements.txt
 uvicorn main:app --port 8321
 ```
+
+To run real pyannote models, configure sidecar env vars from `sidecar/.env.example` and set `PYANNOTE_ENABLED=true`.
 
 ### 5. Start the app
 
@@ -137,10 +139,13 @@ See [.env.example](.env.example) for the full list. Key variables:
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `ANTHROPIC_API_KEY` | No | Claude API key for AI extraction |
+| `VITE_ANTHROPIC_API_KEY` | No | Claude API key for AI extraction |
 | `VITE_DEEPGRAM_API_KEY` | No | Deepgram key for live transcription |
+| `VITE_OPENAI_API_KEY` | No | Whisper fallback key |
 | `VITE_SUPABASE_URL` | Yes | Supabase project URL |
 | `VITE_SUPABASE_ANON_KEY` | Yes | Supabase anonymous key |
+| `VITE_SPEAKER_SIDECAR_ENABLED` | No | Set to `true` to use sidecar speaker endpoints |
+| `VITE_SPEAKER_SIDECAR_URL` | No | Sidecar base URL, defaults to `http://localhost:8321` |
 
 ## Tech Stack
 

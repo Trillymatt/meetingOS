@@ -22,9 +22,35 @@ export interface TranscriptionSegment {
 
 const DEEPGRAM_KEY = import.meta.env.VITE_DEEPGRAM_API_KEY as string | undefined;
 const OPENAI_KEY = import.meta.env.VITE_OPENAI_API_KEY as string | undefined;
+const BACKEND_API_URL = (import.meta.env.VITE_BACKEND_API_URL as string | undefined)?.trim();
 
-export const DEEPGRAM_AVAILABLE = !!DEEPGRAM_KEY;
-export const WHISPER_AVAILABLE = !!OPENAI_KEY;
+export const BACKEND_TRANSCRIPTION_AVAILABLE = !!BACKEND_API_URL;
+export const DEEPGRAM_AVAILABLE = !!DEEPGRAM_KEY || BACKEND_TRANSCRIPTION_AVAILABLE;
+export const WHISPER_AVAILABLE = !!OPENAI_KEY || BACKEND_TRANSCRIPTION_AVAILABLE;
+
+async function transcribeWithBackend(audioBlob: Blob): Promise<TranscriptionResult> {
+  if (!BACKEND_API_URL) {
+    throw new Error('BACKEND_API_URL is not configured');
+  }
+
+  const formData = new FormData();
+  formData.append('audio', audioBlob, 'audio.webm');
+
+  const response = await fetch(`${BACKEND_API_URL.replace(/\/$/, '')}/v1/transcribe`, {
+    method: 'POST',
+    body: formData,
+  });
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`Backend transcription error (${response.status}): ${error}`);
+  }
+
+  const data = await response.json();
+  return {
+    segments: Array.isArray(data.segments) ? data.segments : [],
+    source: data.source === 'whisper' ? 'whisper' : 'deepgram',
+  };
+}
 
 // ---- Deepgram Batch API ----
 
@@ -156,24 +182,49 @@ function getDemoTranscript(): TranscriptionResult {
 export async function transcribeAudio(
   audioBlob: Blob,
 ): Promise<TranscriptionResult> {
+  const providerErrors: string[] = [];
+
+  // Prefer hosted backend (safe for distributed builds)
+  if (BACKEND_TRANSCRIPTION_AVAILABLE) {
+    try {
+      console.log('[transcription] Using backend API...');
+      return await transcribeWithBackend(audioBlob);
+    } catch (err) {
+      console.error('[transcription] Backend failed, trying local keys:', err);
+      providerErrors.push(
+        `backend: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  }
+
   // Try Deepgram first
-  if (DEEPGRAM_AVAILABLE) {
+  if (DEEPGRAM_KEY) {
     try {
       console.log('[transcription] Using Deepgram...');
       return await transcribeWithDeepgram(audioBlob);
     } catch (err) {
       console.error('[transcription] Deepgram failed, trying fallback:', err);
+      providerErrors.push(
+        `deepgram: ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
   }
 
   // Try Whisper
-  if (WHISPER_AVAILABLE) {
+  if (OPENAI_KEY) {
     try {
       console.log('[transcription] Using Whisper...');
       return await transcribeWithWhisper(audioBlob);
     } catch (err) {
       console.error('[transcription] Whisper failed, using demo:', err);
+      providerErrors.push(
+        `whisper: ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
+  }
+
+  if (providerErrors.length > 0) {
+    throw new Error(`All configured transcription providers failed. ${providerErrors.join(' | ')}`);
   }
 
   // Fallback to demo

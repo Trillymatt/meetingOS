@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, Inbox } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, isThisWeek } from 'date-fns';
 import { useMeetingStore } from '../../stores/meeting-store';
 import { getMeetingType, MEETING_TYPES } from '../../../config/meeting-types';
 import type { MeetingTypeId } from '../../../shared/types';
@@ -19,10 +19,13 @@ function formatMeetingDate(dateStr: string): string {
 
 export function MeetingHistory() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { meetings, loadMeetings } = useMeetingStore();
 
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<MeetingTypeId | 'all'>('all');
+  const scope = searchParams.get('scope');
+  const statusFilter = searchParams.get('status');
 
   useEffect(() => {
     loadMeetings();
@@ -32,12 +35,14 @@ export function MeetingHistory() {
     const query = search.toLowerCase().trim();
     return [...meetings]
       .filter((m) => {
+        if (scope === 'week' && (!m.started_at || !isThisWeek(new Date(m.started_at)))) return false;
+        if (statusFilter === 'completed' && m.status !== 'completed') return false;
         if (typeFilter !== 'all' && m.meeting_type !== typeFilter) return false;
         if (query && !m.title.toLowerCase().includes(query)) return false;
         return true;
       })
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-  }, [meetings, search, typeFilter]);
+  }, [meetings, search, typeFilter, scope, statusFilter]);
 
   const availableTypes = useMemo(() => {
     const typeIds = new Set(meetings.map((m) => m.meeting_type));

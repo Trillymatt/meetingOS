@@ -23,6 +23,7 @@ import * as Icons from 'lucide-react';
 import { useMeetingStore } from '../../stores/meeting-store';
 import { getMeetingType } from '../../../config/meeting-types';
 import type { Priority, AgentActionStatus } from '../../../shared/types';
+import { formatAppError } from '../../lib/error-utils';
 
 type Tab = 'summary' | 'actions' | 'transcript' | 'agents';
 
@@ -78,6 +79,7 @@ export function MeetingSummaryScreen() {
   const [emailSending, setEmailSending] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [notFound, setNotFound] = useState(false);
+  const [autoLaunchStarted, setAutoLaunchStarted] = useState(false);
 
   // Load meeting results from localStorage if not already in state
   useEffect(() => {
@@ -164,7 +166,9 @@ export function MeetingSummaryScreen() {
             updateAgentAction(action.id, {
               status: 'failed',
               completed_at: new Date().toISOString(),
-              error_message: result.error || 'Failed to send email',
+              error_message: formatAppError(result.error || 'Gmail send failed', {
+                action: 'send recap email',
+              }),
             });
           }
           setEmailSending(null);
@@ -172,7 +176,7 @@ export function MeetingSummaryScreen() {
           updateAgentAction(action.id, {
             status: 'failed',
             completed_at: new Date().toISOString(),
-            error_message: err instanceof Error ? err.message : 'Email send failed',
+            error_message: formatAppError(err, { action: 'send recap email' }),
           });
           setEmailSending(null);
         }
@@ -180,7 +184,9 @@ export function MeetingSummaryScreen() {
         updateAgentAction(action.id, {
           status: 'failed',
           completed_at: new Date().toISOString(),
-          error_message: 'Gmail not connected. Connect in Settings to send recap emails.',
+          error_message: formatAppError('Gmail is not connected.', {
+            fallback: 'Cannot send recap email.',
+          }),
         });
       } else {
         // Other integrations — simulate
@@ -206,6 +212,7 @@ export function MeetingSummaryScreen() {
       : 'Today';
 
     const summary = meetingSummary?.summary || 'No summary available.';
+    const gmailAction = agentActions.find((a) => a.integration === 'gmail');
     const actionItemsHtml = actionItems.length > 0
       ? actionItems
           .map((item) => `<li><strong>${item.owner_name}:</strong> ${item.task}${item.due_date ? ` (due ${item.due_date})` : ''}</li>`)
@@ -219,6 +226,7 @@ export function MeetingSummaryScreen() {
         <hr style="border: none; border-top: 1px solid #eee;" />
         <h3>Summary</h3>
         <p>${summary}</p>
+        ${gmailAction?.description ? `<p style="font-size: 12px; color: #666;"><strong>Agent focus:</strong> ${gmailAction.description}</p>` : ''}
         <h3>Action Items</h3>
         <ul>${actionItemsHtml}</ul>
         <hr style="border: none; border-top: 1px solid #eee;" />
@@ -242,12 +250,16 @@ export function MeetingSummaryScreen() {
     low: actionItems.filter((a) => a.priority === 'low'),
   };
 
-  const filteredTranscript = searchQuery
-    ? liveTranscript.filter(
-        (s) =>
-          s.text.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          (s.speaker_name || '').toLowerCase().includes(searchQuery.toLowerCase())
-      )
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filteredTranscript = normalizedSearch
+    ? liveTranscript.filter((s) => {
+        const speaker = s.speaker_name || '';
+        return (
+          s.text.toLowerCase().includes(normalizedSearch) ||
+          speaker.toLowerCase().includes(normalizedSearch) ||
+          s.diarization_id.toLowerCase().includes(normalizedSearch)
+        );
+      })
     : liveTranscript;
 
   const formatTime = (seconds: number) => {
@@ -255,6 +267,15 @@ export function MeetingSummaryScreen() {
     const s = Math.floor(seconds % 60);
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
+
+  useEffect(() => {
+    if (!loaded || !meetingSummary || autoLaunchStarted) return;
+    if (currentMeeting?.agent_launch_mode !== 'auto') return;
+    const hasPendingEnabled = agentActions.some((a) => a.enabled && a.status === 'pending');
+    if (!hasPendingEnabled) return;
+    setAutoLaunchStarted(true);
+    handleLaunchAgents();
+  }, [loaded, meetingSummary, autoLaunchStarted, currentMeeting?.agent_launch_mode, agentActions]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Meeting not found
   if (notFound) {
@@ -304,7 +325,7 @@ export function MeetingSummaryScreen() {
   // Loading state
   if (!loaded || !meetingSummary) {
     return (
-      <div className="flex h-[calc(100vh-6rem)] items-center justify-center">
+      <div className="flex min-h-[60vh] items-center justify-center">
         <div className="text-center">
           <Loader2 className="mx-auto mb-4 h-8 w-8 animate-spin text-accent" />
           <p className="text-sm text-text-muted">Loading results...</p>
@@ -535,10 +556,13 @@ export function MeetingSummaryScreen() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search transcript..."
-                  className="w-full rounded-lg border border-border bg-surface-light py-2.5 pl-10 pr-4 text-sm font-sans text-text-primary placeholder:text-text-muted"
+                  placeholder="Search transcript text or speaker..."
+                  className="w-full rounded-lg border border-border bg-surface-light py-2.5 pl-10 pr-4 text-sm font-sans text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
                 />
               </div>
+              <p className="mt-2 text-xs text-text-muted">
+                Showing {filteredTranscript.length} of {liveTranscript.length} transcript segments
+              </p>
             </div>
             <div className="rounded-xl border border-border bg-surface">
               <div className="max-h-[600px] space-y-0 overflow-y-auto p-4">
@@ -557,6 +581,9 @@ export function MeetingSummaryScreen() {
                         <span className="text-sm font-medium text-text-primary">
                           {segment.speaker_name || segment.diarization_id}
                         </span>
+                        {segment.speaker_name && (
+                          <span className="text-xs text-text-muted">{segment.diarization_id}</span>
+                        )}
                         <span className="text-xs text-text-muted">
                           {formatTime(segment.start_time)}
                         </span>
@@ -584,6 +611,9 @@ export function MeetingSummaryScreen() {
                   <h3 className="text-sm font-medium text-text-primary">Agent Actions</h3>
                   <p className="mt-1 text-xs text-text-muted">
                     Pre-staged actions based on your {meetingType?.name || 'meeting'} type.
+                    {currentMeeting?.agent_launch_mode === 'auto' && (
+                      <span className="ml-1 text-accent">Auto-launch mode enabled</span>
+                    )}
                     {gmailConnection.connected && (
                       <span className="ml-1 text-success">Gmail connected ({gmailConnection.email})</span>
                     )}
@@ -653,6 +683,19 @@ export function MeetingSummaryScreen() {
                               <span className="ml-1 text-warning">(connect Gmail in Settings)</span>
                             )}
                           </p>
+                          {action.status === 'pending' && (
+                            <input
+                              type="text"
+                              value={action.description}
+                              onChange={(e) =>
+                                updateAgentAction(action.id, {
+                                  description: e.target.value,
+                                })
+                              }
+                              className="mt-2 w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
+                              placeholder="Adjust this agent's prompt/context before launch"
+                            />
+                          )}
                           {action.error_message && (
                             <p className="mt-1 text-xs text-danger">{action.error_message}</p>
                           )}

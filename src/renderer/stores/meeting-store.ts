@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import type {
   Meeting,
   MeetingTypeId,
+  AgentLaunchMode,
+  ProcessingMode,
   SpeakerProfile,
   TranscriptSegment,
   LiveSpeakerState,
@@ -9,6 +11,7 @@ import type {
   ActionItem,
   AgentAction,
 } from '../../shared/types';
+import { useAuthStore } from './auth-store';
 
 // ---- Onboarding / Settings ----
 
@@ -165,7 +168,13 @@ interface MeetingStore {
   // Actions
   loadMeetings: () => void;
   loadSpeakers: () => void;
-  createMeeting: (title: string, type: MeetingTypeId, speakerIds: string[]) => Meeting;
+  createMeeting: (
+    title: string,
+    type: MeetingTypeId,
+    speakerIds: string[],
+    processingMode?: ProcessingMode,
+    agentLaunchMode?: AgentLaunchMode,
+  ) => Meeting;
   startMeeting: (meetingId: string) => void;
   endMeeting: () => void;
   deleteMeeting: (meetingId: string) => void;
@@ -194,6 +203,7 @@ interface MeetingStore {
   setGmailConnection: (conn: GmailConnection) => void;
   setDemoMode: (enabled: boolean) => void;
   setNotificationPrefs: (prefs: NotificationPrefs) => void;
+  updateMeetingTitle: (meetingId: string, title: string) => void;
 }
 
 export const useMeetingStore = create<MeetingStore>((set, get) => ({
@@ -222,12 +232,20 @@ export const useMeetingStore = create<MeetingStore>((set, get) => ({
     set({ speakers: loadSpeakersFromStorage() });
   },
 
-  createMeeting: (title, type, _speakerIds) => {
+  createMeeting: (
+    title,
+    type,
+    _speakerIds,
+    processingMode = 'post',
+    agentLaunchMode = 'confirm',
+  ) => {
     const meeting: Meeting = {
       id: `m-${Date.now()}`,
-      user_id: 'local',
+      user_id: useAuthStore.getState().user?.id ?? 'local',
       title: title || 'Untitled Meeting',
       meeting_type: type,
+      processing_mode: processingMode,
+      agent_launch_mode: agentLaunchMode,
       status: 'setup',
       started_at: null,
       ended_at: null,
@@ -462,5 +480,25 @@ export const useMeetingStore = create<MeetingStore>((set, get) => ({
   setNotificationPrefs: (prefs) => {
     saveNotificationPrefs(prefs);
     set({ notificationPrefs: prefs });
+  },
+
+  updateMeetingTitle: (meetingId, title) => {
+    const trimmed = title.trim();
+    if (!trimmed) return;
+
+    set((state) => {
+      const meetings = state.meetings.map((m) =>
+        m.id === meetingId ? { ...m, title: trimmed } : m
+      );
+      saveMeetingsToStorage(meetings);
+
+      return {
+        meetings,
+        currentMeeting:
+          state.currentMeeting?.id === meetingId
+            ? { ...state.currentMeeting, title: trimmed }
+            : state.currentMeeting,
+      };
+    });
   },
 }));
